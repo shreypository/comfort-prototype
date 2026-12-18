@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eyebrow } from './Ui.jsx';
+import { Eyebrow, Count } from './Ui.jsx';
 import { catalogue, STATUS_LABEL } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
 
@@ -24,8 +24,8 @@ export default function Localities() {
     <section id="map" className="loc">
       <div className="loc__head">
         <Eyebrow data-r>Across the city</Eyebrow>
-        <h2 className="h2" data-r data-r-delay="0.05">Where we <em>have built.</em></h2>
-        <p data-r data-r-delay="0.1">{groups.length} localities, {catalogue.projects.length} projects. Point at a place to see what stands there.</p>
+        <h2 className="h2" data-r data-r-delay="0.05">Where We <em>Have Built.</em></h2>
+        <p data-r data-r-delay="0.1"><Count value={String(groups.length)} /> localities, <Count value={String(catalogue.projects.length)} /> projects. Point at a place to see what stands there.</p>
       </div>
       <div className="loc__body">
         <ul className="loc__list" onMouseLeave={() => {}}>
@@ -41,7 +41,7 @@ export default function Localities() {
                 <span className="lrow__sweep" />
                 <span className="lrow__n">{String(i + 1).padStart(2, '0')}</span>
                 <span className="lrow__name">{g.name}</span>
-                <span className="lrow__count">+{pad(g.list.length)}</span>
+                <span className="lrow__count"><Count value={`${g.list.length}+`} /></span>
               </button>
             </li>
           ))}

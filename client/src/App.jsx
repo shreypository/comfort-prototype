@@ -4,6 +4,7 @@ import Lenis from 'lenis';
 import { Nav, Footer } from './components/Chrome.jsx';
 import { EnquiryProvider } from './components/Enquiry.jsx';
 import { gsap, ScrollTrigger, reduced } from './lib/motion.js';
+import { setLenis } from './lib/scroll.js';
 import Home from './pages/Home.jsx';
 import Render from './pages/Render.jsx';
 
@@ -21,6 +22,7 @@ function useSmoothScroll() {
   useEffect(() => {
     if (reduced()) return undefined;
     lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.95 });
+    setLenis(lenis);
     if (import.meta.env.DEV) window.__lenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
     const tick = (t) => lenis.raf(t * 1000);
@@ -30,6 +32,7 @@ function useSmoothScroll() {
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenis = undefined;
+      setLenis(null);
     };
   }, []);
 }

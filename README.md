@@ -31,7 +31,7 @@ Optional environment (copy `server/.env.example` to `server/.env`):
 shared/projects.json      single source for company facts and all 11 projects (client + server read it)
 client/src/three/         Tower.jsx (procedural tower, crane, landscape), TowerStage.jsx (sky, sun, bloom, camera rig), CityMap.jsx
 client/src/pages/         Home, Projects, ProjectDetail, About, Gallery, Career, Contact, NotFound
-client/src/components/    Ui, Chrome (nav, footer), Enquiry (dialog + form), PageHero, Glyph, Archive
+client/src/components/    Ui, Chrome (nav, footer), Enquiry (dialog + form), PageHero, Glyph
 client/src/lib/           data (catalogue hook), api, motion (GSAP + ScrollTrigger hooks)
 server/src/               Express app, routes (projects, enquiries, careers, admin), store, mailer
 client/public/img/        archival pictures and one clip (credits are on the pages and in the footer)
@@ -65,17 +65,17 @@ Submissions are appended to `server/data/*.ndjson` (CVs to `server/uploads/`, ne
 ## Before launch: content the client must confirm
 
 - **RERA number** `PRM/KA/RERA/1251/310/PR/180313/001730` is copied from the old site and not tied to a project there.
-- **"From ₹65 lakhs"** is the old site's headline; confirm it is current. Old offers and possession dates were left out because they had expired.
+- **Prices:** the old "from ₹65 lakhs" line was removed because the PDF gives no price. Old offers and possession dates were left out because they had expired.
 - **Claims** (60% open space, OC/CC, RERA compliance, SBI / HDFC / Axis / LICHFL approvals) are the old site's claims, stated for the firm in general; confirm per project.
 - The old site's stats (5 years, 8 projects, 312 customers) contradict "since 1990" and its three testimonials are template text, so none are used.
-- **"Commercial Complex, Malleswaram"** appears on the old site as both upcoming and completed. Both are kept; confirm.
+- **Projects and facts** now follow the client's Profiles PDF plus the facts the user gave for Comfort Heights and Comfort Vimalaprabha (3.5 and 4.5 BHK, per the user; the PDF says 3 and 4 BHK). Marketing wording is ours; no amenity is stated for a project unless the user or the PDF gave it. Malleswaram entries were removed at the user's request.
 - Map pins use neighbourhood-level coordinates, not site coordinates.
 - The 3D tower is an illustrative model, not an architect's render. Project photographs, floor plans, amenities and specifications are not on the old site, so the pages say "ask for details" and the Gallery has a labelled slot.
 - Sample copy was written from the old site's About and Career pages. Read it through once.
 
 ## Pictures and licences
 
-All credited on the page and in the footer. Wikimedia Commons: Bangalore 1900 (John Bartholomew, public domain), Plan of the Fort and Petta 1791 (Colin Mackenzie, public domain), Commercial Street 1900 (CH Doveton, CC BY-SA 3.0), Lalbagh Glass House (Subhashish Panigrahi, CC BY-SA 3.0), Vidhana Soudha (DeepanjanGhosh, CC BY-SA 4.0), Hebbal view video (Yourusernamewillbepublic2, CC0). They show Bengaluru, never the client's own buildings. Replace with project photography when available.
+The city pictures and the Hebbal video (Wikimedia Commons) were removed at the user's request. The site now uses only Comfort Builders' own project pictures: the client's photographs and renders (`client/public/img/photos`, `renders`) and the eight Comfort Heights renders in `client/public/img/heights`. Renders are labelled as illustrative.
 
 ## Put it live (Render, free)
 

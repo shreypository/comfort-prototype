@@ -16,13 +16,15 @@ export function createStageState(initial = {}) {
     zoom: 1.34,
     lift: 0.22,
     look: 0.38,
+    pan: 0,
+    span: 86,
     mx: 0,
     my: 0,
     reduced: false,
     onBg: null,
     ...initial,
   };
-  ['build', 'dusk', 'rot', 'zoom', 'lift', 'look'].forEach((k) => (s['s_' + k] = s[k]));
+  ['build', 'dusk', 'rot', 'zoom', 'lift', 'look', 'pan'].forEach((k) => (s['s_' + k] = s[k]));
   return s;
 }
 
@@ -85,14 +87,25 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight }) {
     state.s_zoom = THREE.MathUtils.damp(state.s_zoom, state.zoom, k * 0.8, dt);
     state.s_lift = THREE.MathUtils.damp(state.s_lift, state.lift, k * 0.8, dt);
     state.s_look = THREE.MathUtils.damp(state.s_look, state.look, k * 0.8, dt);
+    state.s_pan = THREE.MathUtils.damp(state.s_pan, state.pan, k * 0.7, dt);
 
     const d = state.s_dusk;
     const t = state.reduced ? 0 : performance.now() / 1000;
-    const az = state.s_rot + t * (orbit ? 0.02 : 0.01) + state.mx * 0.08;
-    const r = 128 * state.s_zoom;
-    const h = 9 + state.s_lift * 50 + state.my * -3;
-    camera.position.set(Math.sin(az) * r, h, Math.cos(az) * r);
-    camera.lookAt(0, 6 + state.s_look * 34, 0);
+    // the camera angle never moves by itself and never follows the mouse
+    const az = state.s_rot;
+    // The camera stands where the whole pair of blocks just fits the width of the stage it is in, but never closer than the tower's height allows.
+    const tan = Math.tan(THREE.MathUtils.degToRad(13));
+    const r = scenic
+      ? 128 * state.s_zoom * Math.max(1, 1.72 / camera.aspect)
+      : Math.max((state.span * state.s_zoom) / (2 * tan * camera.aspect), 138);
+    const h = 9 + state.s_lift * 50;
+    // pan slides the whole scene sideways on screen, so the building can sit beside the words
+    const halfW = r * Math.tan(THREE.MathUtils.degToRad(13)) * camera.aspect;
+    const shift = -state.s_pan * halfW;
+    const rx = Math.cos(az) * shift;
+    const rz = -Math.sin(az) * shift;
+    camera.position.set(Math.sin(az) * r + rx, h, Math.cos(az) * r + rz);
+    camera.lookAt(rx, 6 + state.s_look * 34, rz);
 
     // Golden hour (10 degrees) sinking below the horizon (-7). The sun keeps to one side of the plot and only drifts as you turn.
     const el = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(scenic ? 10 : 24, -7, d));
@@ -173,7 +186,7 @@ class Boundary extends Component {
 export default function TowerStage({
   state,
   palette = 'ochre',
-  floors = 14,
+  floors = 12,
   blocks = 2,
   orbit = false,
   label,
@@ -199,16 +212,10 @@ export default function TowerStage({
     rm.addEventListener('change', sync);
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '120px' });
     io.observe(wrap.current);
-    const onMove = (e) => {
-      state.mx = (e.clientX / window.innerWidth - 0.5) * 2;
-      state.my = (e.clientY / window.innerHeight - 0.5) * 2;
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
     return () => {
       mq.removeEventListener('change', sync);
       rm.removeEventListener('change', sync);
       io.disconnect();
-      window.removeEventListener('pointermove', onMove);
     };
   }, [state, still]);
 

@@ -3,23 +3,24 @@ import { Link } from 'react-router-dom';
 import TowerStage, { createStageState } from '../three/TowerStage.jsx';
 import ProjectRail from '../components/ProjectRail.jsx';
 import Localities from '../components/Localities.jsx';
-import { Btn, Eyebrow, ScrubText, Loop } from '../components/Ui.jsx';
+import { Btn, Eyebrow, Count } from '../components/Ui.jsx';
 import { useEnquiry } from '../components/Enquiry.jsx';
 import { catalogue, STATUS_LABEL, yearsSince } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
-import { gsap, ScrollTrigger, useReveal, useDrift, reduced } from '../lib/motion.js';
+import { gsap, useReveal, useDrift, reduced } from '../lib/motion.js';
+import { useScrollGate } from '../lib/paging.js';
 
 const { company, projects, zones } = catalogue;
 const completed = projects.filter((p) => p.status === 'completed');
 const localities = [...new Set(projects.map((p) => p.locality.replace(' 9th Phase', '')))];
 
+// Placeholder until the client gives the exact figure.
+const HAPPY_CUSTOMERS = '50+';
+
 const STEPS = [
-  { t: 'Plan and design', d: 'The apartments are drawn, reviewed and approved before anything is poured.', c: 'An approved plan' },
-  { t: 'Register under RERA', d: 'The project is registered, so you can look it up before you commit.', c: 'A RERA number' },
-  { t: 'Foundation and structure', d: 'The tower rises floor by floor, and you are welcome to come and see it.', c: 'Floor by floor' },
-  { t: 'Finish and landscape', d: 'Homes are finished and the grounds are planted, with generous open space.', c: '60% open space' },
-  { t: 'Certificates and loans', d: 'Occupancy and completion certificates are in place, and banks lend against the project.', c: 'OC/CC · SBI · HDFC · Axis · LICHFL' },
-  { t: 'Keys, and the housewarming', d: 'You receive your keys, and we hand over the home we promised.', c: 'Your home' },
+  { t: 'Register Under RERA', d: 'The project is registered, so you can look it up before you commit.' },
+  { t: 'Certificates and Licensing', d: 'Occupancy and completion certificates are in place, and banks lend against the project.', more: `Home loans from ${company.banks.slice(0, -1).join(', ')} and ${company.banks[company.banks.length - 1]}.` },
+  { t: 'Keys, and the Housewarming', d: 'You receive your keys, and we hand over the home we promised.' },
 ];
 
 const SERVICES = [
@@ -29,11 +30,10 @@ const SERVICES = [
   { n: '04', t: 'Property management', to: '/about', slug: 'comfort-greens', items: ['Property management services', 'Long-term customer relationships', 'Knowledge of the Bengaluru market'] },
 ];
 
-const smooth = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
+// The story has three steps, one scroll each. Each step then plays by itself (times are in seconds from its scroll).
+//   scroll 1: the opening words swipe up and the tower is built, start to finish, in the open part of the screen (9.8 s)
+//   scroll 2: "Our story" leaves and the three cards come in, one below the other; still daytime (2.8 s)
+//   scroll 3: the cards leave, evening comes on, the windows light up and the figures count up (4.8 s)
 export default function Home() {
   const root = useRef();
   const { open } = useEnquiry();
@@ -52,115 +52,169 @@ export default function Home() {
   );
 }
 
-// The tower starts as nothing and is built as you scroll. The page darkens into night as it is finished.
+// The page opens on the words alone. Each scroll plays one step of the story (see above). The camera never moves:
+// the tower is built in the area to the right of the words, so nothing ever covers it.
 function Story({ open }) {
   const section = useRef();
-  const stage = useMemo(() => createStageState({ build: 0, dusk: 0, rot: 0.25, zoom: 1.0, lift: 0.1, look: 0.14 }), []);
+  const stage = useMemo(() => createStageState({ build: 0, dusk: 0, rot: 0.3, zoom: 1.0, lift: 0.12, look: 0.6, pan: 0 }), []);
+  const steps = useRef([]);
+  const gate = useRef(null);
+  const finalize = useRef(() => {});
+  const applyNow = useRef(() => {});
 
   useLayoutEffect(() => {
+    const root = section.current;
     stage.onBg = (hex) => {
-      if (section.current) section.current.style.backgroundColor = hex;
+      root.style.backgroundColor = hex;
     };
+    const prog = { b: 0, d: 0 };
+    const apply = () => {
+      stage.build = prog.b;
+      stage.dusk = prog.d;
+      root.classList.toggle('is-night', prog.d > 0.55);
+      document.body.classList.toggle('story-night', prog.d > 0.55);
+    };
+    applyNow.current = apply;
+    const playFigures = () => root.querySelectorAll('.sblock--end .count').forEach((c) => c.dispatchEvent(new Event('count:play')));
     const ctx = gsap.context(() => {
-      const night = (on) => section.current.classList.toggle('is-night', on);
-      ScrollTrigger.create({
-        trigger: section.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        onUpdate: (self) => {
-          const p = self.progress;
-          const b = Math.min(1, Math.max(0, (p - 0.035) / 0.7));
-          stage.build = b;
-          stage.dusk = smooth(0.74, 0.95, p);
-          stage.rot = 0.25 + 1.25 * p;
-          const hgt = Math.min(1, (b * 20) / 14);
-          stage.zoom = 1.0 + 0.5 * hgt;
-          stage.lift = 0.08 + 0.14 * hgt;
-          stage.look = 0.05 + 0.58 * hgt;
-          night(p > 0.85);
-          section.current.style.setProperty('--built', String(b));
-        },
-      });
+      const hero = root.querySelector('.sblock--hero');
+      const story = root.querySelector('[data-step="story"]');
+      const stack = root.querySelector('[data-step="stack"]');
+      const figs = root.querySelector('[data-step="figures"]');
+      const cards = Array.from(stack.querySelectorAll('.card'));
+      gsap.set([story, stack, figs], { autoAlpha: 0 });
+      const step = () =>
+        gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: apply, onComplete: () => gate.current?.stepDone(), onReverseComplete: () => gate.current?.stepUndone() });
+
+      // scroll 1: the opening words swipe up, then the tower is built while "Our story" waits on the left
+      const t1 = step();
+      t1.to(hero, { yPercent: -115, autoAlpha: 0, duration: 0.9, ease: 'power3.in' }, 0);
+      t1.to(prog, { b: 1, duration: 8.8, ease: 'sine.inOut' }, 0.8);
+      t1.fromTo(story, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.0);
+      t1.to({}, { duration: 0.01 }, 9.8);
+
+      // scroll 2: the story card swipes up and the three cards come in one under the other
+      const t2 = step();
+      t2.to(story, { y: -80, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 0);
+      t2.set(stack, { autoAlpha: 1 }, 0.5);
+      t2.fromTo(cards, { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.4, ease: 'expo.out' }, 0.55);
+      t2.to({}, { duration: 0.01 }, 2.8);
+
+      // scroll 3: the cards swipe up, the evening comes on, and the figures arrive and count
+      const t3 = step();
+      t3.to(stack, { y: -80, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 0);
+      t3.to(prog, { d: 1, duration: 4.2, ease: 'sine.inOut' }, 0.3);
+      t3.fromTo(figs, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.2);
+      t3.call(() => !t3.reversed() && playFigures(), null, 2.0);
+      t3.to({}, { duration: 0.01 }, 4.8);
+
+      steps.current = [t1, t2, t3];
     }, section);
+
+    // arrived part-way down, or reduced motion: show the finished story at once
+    finalize.current = () => {
+      steps.current.forEach((t) => t.progress(1, true));
+      apply();
+      playFigures();
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finalize.current();
+      stage.s_build = 1;
+      stage.s_dusk = 1;
+    }
+    apply();
+    if (import.meta.env.DEV) {
+      // development only: __story(step, seconds) shows step 0, 1 or 2 at a moment in its time, everything before it finished
+      window.__story = (i, sec = 0) => {
+        steps.current.forEach((t, k) => (k < i ? t.progress(1, true) : t.pause(0)));
+        steps.current[i]?.time(sec, true);
+        apply();
+      };
+    }
     return () => {
       stage.onBg = null;
+      document.body.classList.remove('story-night');
       ctx.revert();
+      steps.current = [];
     };
   }, [stage]);
+
+  gate.current = useScrollGate(section, {
+    steps: 3,
+    onStep: (i, resume) => {
+      if (reduced()) {
+        finalize.current();
+        gate.current?.stepDone();
+        gate.current?.stepDone();
+        gate.current?.stepDone();
+      } else if (resume) steps.current[i]?.timeScale(1).play();
+      else steps.current[i]?.timeScale(1).play(0);
+    },
+    // a scroll up plays the last step backwards at the same speed; a scroll the other way mid-step turns it round on the spot
+    onBack: (i) => {
+      if (reduced()) {
+        steps.current[i]?.progress(0, true);
+        applyNow.current();
+        gate.current?.stepUndone();
+      } else steps.current[i]?.timeScale(1).reverse();
+    },
+    onSkip: () => finalize.current(),
+  });
 
   return (
     <section ref={section} className="story" style={{ backgroundColor: '#f3f3f0' }}>
       <div className="story__stage">
-        <TowerStage state={stage} palette="ochre" floors={14} blocks={2} orbit className="story__canvas" label="A Comfort Builders tower being built as you scroll" />
+        <TowerStage state={stage} palette="ochre" floors={14} blocks={2} className="story__canvas" label="The Comfort Builders apartment blocks being built, then lit for the evening" />
       </div>
 
       <div className="story__blocks">
         <div className="sblock sblock--hero stripes">
           <div className="sblock__in">
-            <Eyebrow data-r>Bengaluru &middot; since 1990</Eyebrow>
-            <h1 className="h1" data-r data-r-delay="0.05">Building Bengaluru&rsquo;s <em>homes</em> since 1990.</h1>
-            <p className="lead" data-r data-r-delay="0.12">
+            <Eyebrow>Bengaluru &middot; since 1990</Eyebrow>
+            <h1 className="h1">Building Bengaluru&rsquo;s <em>Homes</em> Since 1990.</h1>
+            <p className="lead">
               Comfort Builders &amp; Developers plans, builds and hands over apartments and commercial spaces across the city, and many of our buyers come to us by referral.
             </p>
-            <div className="hero__actions" data-r data-r-delay="0.2">
+            <div className="hero__actions">
               <Btn variant="dark" onClick={() => open()}>Book a site visit</Btn>
               <Btn to="/projects">See projects</Btn>
             </div>
           </div>
-          <p className="scrollcue" aria-hidden="true"><span>Scroll to build</span><i /></p>
+          <p className="scrollcue" aria-hidden="true"><span>Scroll once to start building</span><i /></p>
         </div>
 
-        <div className="sblock sblock--left">
-          <div className="sblock__in">
-            <Eyebrow data-r>Our story</Eyebrow>
-            <ScrubText className="statement">
-              Comfort Builders has been building homes in Bengaluru since 1990, under the personal care of our Managing Partner, T. Narasimha Murthy.
-            </ScrubText>
-            <p data-r>Many of our buyers come to us through someone who already bought from us. We take that as the measure of the work.</p>
-            <p data-r>We build apartments, villas and commercial complexes in and around the city, and we also manage property once it is built.</p>
-            <Link className="textlink" to="/about" data-r>Read our story</Link>
+        <div data-step="story" className="sblock sblock--left">
+          <div className="sblock__in card">
+            <Eyebrow>Our story</Eyebrow>
+            <p className="statement">
+              Comfort Builders &amp; Developers personify affluent living, with a focus on attention to detail with uncompromised quality and ensuring timely project delivery. Based in Bengaluru, we can proudly call ourselves one of the leading property developers, with a prominent and diverse portfolio covering property development and management services. Our rich experience of over 35 years is spread over the development of residential projects as well as commercial complexes in and around Bengaluru.
+            </p>
+            <Link className="textlink" to="/about">Read our story</Link>
           </div>
         </div>
 
-        {STEPS.map((s, i) => (
-          <div key={s.t} className={`sblock ${i % 2 === 0 ? 'sblock--right' : 'sblock--left'}`}>
-            <div className="sblock__in step">
-              <p className="step__no" data-r><span>{String(i + 1).padStart(2, '0')}</span> / 06</p>
-              <h2 className="h2" data-r data-r-delay="0.05">{s.t}</h2>
-              <p data-r data-r-delay="0.1">{s.d}</p>
-              <span className="tag" data-r data-r-delay="0.15">{s.c}</span>
-            </div>
-          </div>
-        ))}
-
-        <div className="sblock sblock--right">
-          <div className="sblock__in">
-            <Eyebrow data-r>The facts</Eyebrow>
-            <h2 className="h2" data-r data-r-delay="0.05">Names you <em>can check.</em></h2>
-            <div className="facts2" data-r data-r-delay="0.1">
-              <ul>
-                <li className="facts2__h">Home loans from</li>
-                {company.banks.map((b) => <li key={b}>{b}</li>)}
-              </ul>
-              <ul>
-                <li className="facts2__h">What we stand behind</li>
-                {company.claims.map((c) => <li key={c.figure}>{c.figure} {c.text}</li>)}
-              </ul>
-            </div>
-            <p className="soft" data-r>Ask us for the RERA number, approvals and bank letters of any project you are considering.</p>
+        <div data-step="stack" className="sblock sblock--left">
+          <div className="sblock__in stack">
+            {STEPS.map((s, i) => (
+              <div key={s.t} className="card step">
+                <p className="step__no"><span>{String(i + 1).padStart(2, '0')}</span> / {String(STEPS.length).padStart(2, '0')}</p>
+                <h2 className="h2">{s.t}</h2>
+                <p>{s.d}{s.more ? ` ${s.more}` : ''}</p>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="sblock sblock--left sblock--end">
-          <div className="sblock__in">
-            <Eyebrow data-r>Lit from the inside</Eyebrow>
-            <h2 className="h2" data-r data-r-delay="0.05">{yearsSince()} years in <em>one city.</em></h2>
-            <dl className="bignums" data-r data-r-delay="0.1">
-              <div><dt>Building since</dt><dd>{company.since}</dd></div>
-              <div><dt>Completed</dt><dd>+{String(completed.length).padStart(3, '0')}</dd></div>
-              <div><dt>Localities</dt><dd>+{String(localities.length).padStart(3, '0')}</dd></div>
+        <div data-step="figures" className="sblock sblock--left sblock--end">
+          <div className="sblock__in card">
+            <Eyebrow>Lit from the inside</Eyebrow>
+            <h2 className="h2"><Count manual value={String(yearsSince())} /> Years in <em>One City.</em></h2>
+            <dl className="bignums">
+              <div><dt>Building since</dt><dd><Count manual value={String(company.since)} /></dd></div>
+              <div><dt>Happy customers</dt><dd><Count manual value={HAPPY_CUSTOMERS} delay={0.15} /></dd></div>
+              <div><dt>Localities</dt><dd><Count manual value={`${localities.length}+`} delay={0.3} /></dd></div>
             </dl>
-            <Btn variant="light" onClick={() => open()} data-r>Book a site visit</Btn>
+            <Btn variant="light" onClick={() => open()}>Book a site visit</Btn>
           </div>
         </div>
       </div>
@@ -175,9 +229,9 @@ function Services() {
       <div className="svc__head">
         <div>
           <Eyebrow data-r>What we do</Eyebrow>
-          <h2 className="h2" data-r data-r-delay="0.05">Everything a buyer needs, <em>in one place.</em></h2>
+          <h2 className="h2" data-r data-r-delay="0.05">Everything a Buyer Needs, <em>in One Place.</em></h2>
         </div>
-        <p className="svc__count" data-r><span>Services</span>+{String(SERVICES.length).padStart(3, '0')}</p>
+        <p className="svc__count" data-r><span>Services</span><Count value={`${SERVICES.length}+`} /></p>
       </div>
       <ul className="svc__list">
         {SERVICES.map((s) => (
@@ -207,19 +261,15 @@ function Stats() {
   return (
     <section className="stats">
       <div className="stats__mosaic">
-        <figure className="stats__photo">
-          <img data-drift src="/img/lalbagh.jpg" width="1920" height="1920" loading="lazy" alt="The iron-and-glass Glass House at Lalbagh botanical garden under a cloudy sky, in black and white" />
-          <figcaption>Lalbagh Glass House, Bengaluru. Photograph by Subhashish Panigrahi (CC BY-SA 3.0).</figcaption>
-        </figure>
         <div className="tile tile--navy" data-r>
           <Eyebrow>Open space</Eyebrow>
-          <p className="tile__fig">60%</p>
+          <p className="tile__fig"><Count value="60%" /></p>
           <p className="tile__cap">Open space, as published for our current projects. Ask us for the figure for the project you are considering.</p>
         </div>
         <div className="tile tile--blue" data-r data-r-delay="0.1">
           <Eyebrow>Our record</Eyebrow>
-          <p className="tile__fig">+{String(completed.length).padStart(3, '0')}</p>
-          <p className="tile__cap">Completed projects, from apartments in JP Nagar to commercial complexes in Malleswaram.</p>
+          <p className="tile__fig"><Count value={`${completed.length}+`} /></p>
+          <p className="tile__cap">Completed projects, from apartments in J P Nagar and Indiranagar to commercial complexes in Kumara Park East and Shankarapuram.</p>
         </div>
       </div>
     </section>
@@ -239,7 +289,7 @@ function Matcher({ open }) {
     <section id="match" className="match">
       <div className="match__ask">
         <Eyebrow data-r>Find your home</Eyebrow>
-        <h2 className="h2" data-r data-r-delay="0.05">Which home <em>fits you?</em></h2>
+        <h2 className="h2" data-r data-r-delay="0.05">Which Home <em>Fits You?</em></h2>
         <fieldset data-r>
           <legend>How many bedrooms?</legend>
           <div className="chips">
@@ -282,17 +332,16 @@ function Matcher({ open }) {
 function Cta({ open }) {
   return (
     <section className="cta on-dark">
-      <img data-drift src="/img/vidhana.jpg" width="1920" height="1280" loading="lazy" alt="Vidhana Soudha, Bengaluru, lit at night with warm lamps under a dark sky" />
+      <img data-drift src="/img/heights/06-corner-view.webp" width="2200" height="1563" loading="lazy" alt="Illustrative render of Comfort Heights, Kanakapura Road, Bengaluru" />
       <div className="cta__text">
         <Eyebrow data-r>Visit us</Eyebrow>
-        <h2 className="h2" data-r data-r-delay="0.05">Come and <em>see it</em> for yourself.</h2>
+        <h2 className="h2" data-r data-r-delay="0.05">Come and <em>See It</em> for Yourself.</h2>
         <p data-r>Book a site visit. We will show you the plans, the paperwork and the building, and you decide in your own time.</p>
         <div className="cta__row" data-r>
           <Btn variant="light" onClick={() => open()}>Book a site visit</Btn>
           <Btn variant="ghost-light" to="/contact">Contact us</Btn>
         </div>
       </div>
-      <p className="cta__credit">Vidhana Soudha, Bengaluru. Photograph by DeepanjanGhosh (CC BY-SA 4.0).</p>
     </section>
   );
 }

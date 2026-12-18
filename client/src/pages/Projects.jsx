@@ -1,36 +1,80 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Btn, Eyebrow } from '../components/Ui.jsx';
+import { Btn, Eyebrow, Nums } from '../components/Ui.jsx';
 import { useEnquiry } from '../components/Enquiry.jsx';
-import { catalogue, STATUS_LABEL } from '../lib/data.js';
+import { catalogue } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
-import { gsap, useReveal, reduced } from '../lib/motion.js';
+import { useReveal } from '../lib/motion.js';
 
-const { projects, company } = catalogue;
-const featured = projects.filter((p) => p.status !== 'completed');
+const { projects } = catalogue;
+const ongoing = projects.filter((p) => p.status === 'ongoing');
+const upcoming = projects.filter((p) => p.status === 'upcoming');
 const built = projects.filter((p) => p.status === 'completed');
 
-const priceOf = (p) => (p.status === 'ongoing' && p.residential ? `From ₹${company.startingPriceLakhs} lakhs` : p.status === 'upcoming' ? 'Details soon' : 'Completed');
-
-function Featured({ p, cls }) {
+const coverOf = (p) => {
+  if (p.gallery?.length) {
+    const g = p.gallery[p.coverIndex || 0];
+    return { src: g.src, alt: `${p.name}: ${g.cap}` };
+  }
   const m = imgOf(p.slug);
+  return { src: m.src, alt: m.alt };
+};
+
+// Ongoing projects: large showcase panels, the picture first, the facts as bold figures.
+function Showcase({ p, n }) {
+  const c = coverOf(p);
   return (
-    <Link to={`/projects/${p.slug}`} className={`fcard ${cls}`}>
-      <div className="fcard__frame">
-        <div className="fcard__zoom"><img className="fcard__img" src={m.src} alt={m.alt} width="1400" height="1000" loading="lazy" /></div>
-        <div className="fcard__scrim" />
-        <div className="fcard__in">
-          <div className="fcard__l">
-            <h2 className="fcard__title">{p.name}</h2>
-            <div className="tags"><span>{STATUS_LABEL[p.status]}</span><span>{p.residential ? 'Residential' : 'Commercial'}</span></div>
-          </div>
-          <div className="fcard__r">
-            <p className="fcard__meta">{p.units}</p>
-            <p className="fcard__where"><span>{p.locality}</span> <i>&middot;</i> <span className="nw">{priceOf(p)}</span></p>
-          </div>
+    <Link to={`/projects/${p.slug}`} className="pshow" data-r data-r-delay={String((n - 1) * 0.1)}>
+      <img className="pshow__img" src={c.src} alt={c.alt} width="1400" height="900" loading="lazy" />
+      <span className="pshow__scrim" aria-hidden="true" />
+      <span className="pshow__top">
+        <span className="pshow__live"><i aria-hidden="true" />Construction Under Way</span>
+        <span className="pshow__no" aria-hidden="true">{String(n).padStart(2, '0')}</span>
+      </span>
+      <span className="pshow__body">
+        <span className="pshow__where">{p.locality} <i>&middot;</i> {p.kind}</span>
+        <span className="pshow__name">{p.name}</span>
+        {p.tagline && <span className="pshow__tag">{p.tagline}</span>}
+        {p.stats && (
+          <span className="pshow__facts">
+            {p.stats.map(([k, v]) => (
+              <span key={k}><b><Nums>{v}</Nums></b><small>{k}</small></span>
+            ))}
+          </span>
+        )}
+        <span className="pshow__go">View Project
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9h13M10 3.5 15.5 9 10 14.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+// Upcoming projects: a drawing on a blueprint, not yet a building.
+function Blueprint({ p, onRegister }) {
+  return (
+    <article className="pplan" data-r>
+      <div className="pplan__art" aria-hidden="true">
+        <svg viewBox="0 0 220 130" preserveAspectRatio="xMidYMid meet">
+          <g fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+            <path className="pplan__draw" pathLength="1" d="M40 14h140v86H40Z" />
+            <path className="pplan__draw" pathLength="1" d="M40 54h78M118 14v86M118 76h62M82 100v-24" />
+            <path className="pplan__draw" pathLength="1" d="M92 54a10 10 0 0 0-10-10" />
+            <path pathLength="1" d="M40 114h140M40 109v10M180 109v10M192 14v86M187 14h10M187 100h10" opacity="0.7" />
+          </g>
+        </svg>
+      </div>
+      <div className="pplan__txt">
+        <span className="pplan__stamp">Coming Soon</span>
+        <h3 className="pplan__name">{p.name}</h3>
+        <p className="pplan__where">{p.locality}, Bengaluru <i>&middot;</i> {p.kind}</p>
+        {p.tagline && <p className="pplan__tag">{p.tagline}</p>}
+        <div className="pplan__actions">
+          <button type="button" className="pplan__reg" onClick={() => onRegister(p.slug)}>Register Interest</button>
+          <Link className="textlink" to={`/projects/${p.slug}`}>View Details</Link>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -40,41 +84,39 @@ export default function Projects() {
   const [on, setOn] = useState(0);
   useReveal(root, []);
 
-  useLayoutEffect(() => {
-    if (reduced()) return undefined;
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray('.fcard').forEach((card) => {
-        const frame = card.querySelector('.fcard__frame');
-        const img = card.querySelector('.fcard__img');
-        const txt = card.querySelectorAll('.fcard__in > *');
-        gsap.fromTo(frame, { clipPath: 'inset(14% 9% 14% 9% round 30px)', y: 70 }, { clipPath: 'inset(0% 0% 0% 0% round 20px)', y: 0, ease: 'none', scrollTrigger: { trigger: card, start: 'top 94%', end: 'top 42%', scrub: true } });
-        gsap.fromTo(img, { scale: 1.28, yPercent: -6 }, { scale: 1.02, yPercent: 6, ease: 'none', scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: true } });
-        gsap.fromTo(txt, { y: 34, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, ease: 'expo.out', duration: 1, scrollTrigger: { trigger: card, start: 'top 60%', once: true } });
-      });
-    }, root);
-    return () => ctx.revert();
-  }, []);
-
   return (
     <div ref={root} className="props">
-      <section className="pintro stripes">
-        <Eyebrow data-r>Projects</Eyebrow>
-        <h1 className="h1" data-r data-r-delay="0.05">Homes we are <em>building</em> now</h1>
-        <p className="lead" data-r data-r-delay="0.1">
-          Apartments from ₹{company.startingPriceLakhs} lakhs, in 2, 3 and 4 BHK, and commercial space across Bengaluru. Two are going up now and two are being planned.
-        </p>
+      <section className="ptop">
+        <div className="ptop__l">
+          <h1 className="h1" data-r data-r-delay="0.05">Our <em>Projects.</em></h1>
+        </div>
+        <p className="lead" data-r data-r-delay="0.1">Residences in 2, 3 and 4 BHK and commercial space across Bengaluru: {ongoing.length} rising now, {upcoming.length} being planned and {built.length} already built.</p>
       </section>
 
-      <section className="pfeat">
-        {featured.map((p, i) => (
-          <Featured key={p.slug} p={p} cls={`fcard--${i + 1}`} />
-        ))}
+      <section className="psec" aria-labelledby="sec-ongoing">
+        <header className="psec__head" data-r>
+          <h2 id="sec-ongoing" className="psec__title">Ongoing</h2>
+          <span className="psec__count">{String(ongoing.length).padStart(2, '0')}</span>
+        </header>
+        <div className="pshows">
+          {ongoing.map((p, i) => <Showcase key={p.slug} p={p} n={i + 1} />)}
+        </div>
+      </section>
+
+      <section className="psec" aria-labelledby="sec-upcoming">
+        <header className="psec__head" data-r>
+          <h2 id="sec-upcoming" className="psec__title">Upcoming</h2>
+          <span className="psec__count">{String(upcoming.length).padStart(2, '0')}</span>
+        </header>
+        <div className="pplans">
+          {upcoming.map((p) => <Blueprint key={p.slug} p={p} onRegister={(slug) => open({ project: slug })} />)}
+        </div>
       </section>
 
       <section className="pmore">
         <div className="pmore__head">
-          <Eyebrow data-r>Already built</Eyebrow>
-          <h2 className="h2" data-r data-r-delay="0.05">Everything else <span className="grey">we have built</span></h2>
+          <Eyebrow data-r>Already Built · {String(built.length).padStart(2, '0')}</Eyebrow>
+          <h2 className="h2" data-r data-r-delay="0.05">Everything Else <span className="grey">We Have Built</span></h2>
         </div>
         <div className="pmore__body">
           <div className="pmore__pic" data-r>
@@ -102,9 +144,9 @@ export default function Projects() {
       <section className="pcta">
         <img src="/img/photos/img2.jpg" alt="" width="1200" height="900" loading="lazy" />
         <div className="pcta__in">
-          <Eyebrow data-r>Get started</Eyebrow>
-          <h2 className="h1" data-r data-r-delay="0.05">Your next home <em>starts here</em></h2>
-          <Btn variant="light" onClick={() => open()} data-r data-r-delay="0.1">Book a visit</Btn>
+          <Eyebrow data-r>Get Started</Eyebrow>
+          <h2 className="h1" data-r data-r-delay="0.05">Your Next Home <em>Starts Here</em></h2>
+          <Btn variant="light" onClick={() => open()} data-r data-r-delay="0.1">Book a Visit</Btn>
         </div>
       </section>
     </div>

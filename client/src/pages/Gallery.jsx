@@ -1,50 +1,66 @@
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useReveal, useDrift } from '../lib/motion.js';
+import { useReveal } from '../lib/motion.js';
+import { catalogue } from '../lib/data.js';
+import { imgOf } from '../lib/media.js';
 import PageHero from '../components/PageHero.jsx';
-import { Loop } from '../components/Ui.jsx';
+import Viewer from '../components/Viewer.jsx';
 
-const PICS = [
-  { src: '/img/vidhana.jpg', w: 1920, h: 1280, alt: 'Vidhana Soudha, Bengaluru, lit at night', cap: 'Vidhana Soudha. DeepanjanGhosh, CC BY-SA 4.0.', cls: 'g1' },
-  { src: '/img/lalbagh.jpg', w: 1920, h: 1920, alt: 'The Lalbagh Glass House under a cloudy sky, in black and white', cap: 'Lalbagh Glass House. Subhashish Panigrahi, CC BY-SA 3.0.', cls: 'g2' },
-  { src: '/img/commercial-street-1900.jpg', w: 1920, h: 1293, alt: 'Commercial Street, Bangalore, in 1900', cap: 'Commercial Street, 1900. CH Doveton, CC BY-SA 3.0.', cls: 'g3' },
-  { src: '/img/map-1900.jpg', w: 1920, h: 1672, alt: 'A printed map of Bangalore around 1900', cap: 'Bangalore, around 1900. John Bartholomew, public domain.', cls: 'g4' },
-];
+// Only Comfort Builders' own projects: the photographs the site holds, and the illustrative renders (each labelled as such).
+function projectPictures() {
+  return catalogue.projects.flatMap((p) => {
+    if (p.gallery?.length) {
+      return p.gallery.map((g) => ({ src: g.src, title: p.name, meta: `${g.cap}. Illustrative render`, alt: `${p.name}: ${g.cap}` }));
+    }
+    const m = imgOf(p.slug);
+    return [{ src: m.src, title: p.name, meta: `${p.locality}. ${m.kind === 'render' ? 'Illustrative render' : 'Photograph'}`, alt: m.alt }];
+  });
+}
 
 export default function Gallery() {
   const root = useRef();
   useReveal(root, []);
-  useDrift(root, []);
+  const [viewer, setViewer] = useState(null);
+  const items = useMemo(() => projectPictures(), []);
+
   return (
-    <div ref={root} className="page">
-      <PageHero>
-        <span className="eyebrow" data-r>The city</span>
+    <div ref={root} className="page page--tight">
+      <PageHero row>
         <h1 className="h1" data-r data-r-delay="0.05"><em>Gallery.</em></h1>
-        <p className="lead" data-r data-r-delay="0.08">
-          Photographs of our projects will live here. Until they are added, this page shows the city we build in.
-        </p>
+        <p className="lead" data-r data-r-delay="0.08">Our projects, in pictures.</p>
       </PageHero>
-      <div className="gal">
-        {PICS.map((p) => (
-          <figure key={p.src} className={`gal__item ${p.cls}`} data-r>
-            <div className="gal__frame">
-              <img data-drift src={p.src} width={p.w} height={p.h} loading="lazy" alt={p.alt} />
-            </div>
-            <figcaption>{p.cap}</figcaption>
-          </figure>
+
+      <ul className="gal2">
+        {items.map((it, i) => (
+          <li key={it.src} className="gtile" style={{ '--i': Math.min(i, 14) }}>
+            <button type="button" className="gtile__btn" onClick={() => setViewer({ start: i })} aria-label={`Open picture: ${it.title}. ${it.meta}`}>
+              <span className="gtile__frame">
+                <img src={it.src} alt={it.alt} loading={i < 8 ? 'eager' : 'lazy'} />
+                <span className="gtile__zoom" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 20 20"><path d="M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM13 13l4 4M8.5 6v5M6 8.5h5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                </span>
+              </span>
+              <span className="gtile__cap"><b>{it.title}</b><small>{it.meta}</small></span>
+            </button>
+          </li>
         ))}
-        <figure className="gal__item g5" data-r>
-          <div className="gal__frame">
-            <Loop className="gal__video" src="/img/hebbal.webm" poster="/img/hebbal-poster.jpg" label="Looking north across the tree canopy of Bengaluru under an overcast sky" />
+        <li className="gtile" style={{ '--i': Math.min(items.length, 14) }}>
+          <div className="gtile__slot">
+            <p className="gtile__slotk">More to Come</p>
+            <p>Site progress, completed homes and handovers, as Comfort Builders sends them.</p>
+            <Link className="textlink" to="/contact">Send Us Photographs</Link>
           </div>
-          <figcaption>Looking north over Bengaluru. Yourusernamewillbepublic2, CC0.</figcaption>
-        </figure>
-        <div className="gal__slot" data-r>
-          <p className="lead-strong">Project photographs</p>
-          <p>To be supplied by Comfort Builders: site progress, completed homes and handovers.</p>
-          <Link className="textlink" to="/contact">Send us photographs</Link>
-        </div>
-      </div>
+        </li>
+      </ul>
+
+      {viewer && (
+        <Viewer
+          items={items.map((s) => ({ src: s.src, alt: s.alt, cap: `${s.title}. ${s.meta}` }))}
+          start={viewer.start}
+          onClose={() => setViewer(null)}
+          label="Gallery pictures"
+        />
+      )}
     </div>
   );
 }

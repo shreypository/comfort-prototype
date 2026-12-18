@@ -16,17 +16,32 @@ export function Wordmark({ tone = 'light', height = 70 }) {
 export const Btn = forwardRef(function Btn({ to, href, variant = 'primary', children, className = '', ...rest }, fwd) {
   const local = useRef();
   const ref = fwd || local;
+  // magnetic: on a mouse the button leans towards the pointer, and its label leans a little further
+  const lean = (e) => {
+    const el = e.currentTarget;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || reduced()) return;
+    const r = el.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+    const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+    el.style.setProperty('--bx', `${(dx * 8).toFixed(2)}px`);
+    el.style.setProperty('--by', `${(dy * 6).toFixed(2)}px`);
+    el.style.setProperty('--lx', `${(dx * 6).toFixed(2)}px`);
+    el.style.setProperty('--ly', `${(dy * 4).toFixed(2)}px`);
+  };
+  const rest0 = (e) => ['--bx', '--by', '--lx', '--ly'].forEach((k) => e.currentTarget.style.removeProperty(k));
+  const lp = { onPointerMove: lean, onPointerLeave: rest0 };
+
   const cls = `btn btn--${variant} ${className}`;
   const label = Children.toArray(children).filter((c) => c?.type !== Arrow);
-  const inner = (
+  const body = (
     <>
       <span className="btn__label">{label}</span>
       <i className="c c-tl" /><i className="c c-tr" /><i className="c c-bl" /><i className="c c-br" />
     </>
   );
-  if (to) return <Link ref={ref} to={to} className={cls} {...rest}>{inner}</Link>;
-  if (href) return <a ref={ref} href={href} className={cls} {...rest}>{inner}</a>;
-  return <button ref={ref} type="button" className={cls} {...rest}>{inner}</button>;
+  if (to) return <Link ref={ref} to={to} className={cls} {...lp} {...rest}>{body}</Link>;
+  if (href) return <a ref={ref} href={href} className={cls} {...lp} {...rest}>{body}</a>;
+  return <button ref={ref} type="button" className={cls} {...lp} {...rest}>{body}</button>;
 });
 
 // A small square marker and a wide-tracked caption.
@@ -82,6 +97,89 @@ export function ScrubText({ children, as: Tag = 'p', className = '' }) {
       ))}
     </Tag>
   );
+}
+
+// A figure that shuffles through random digits and then lands, one digit at a time from the left, on the real value.
+// It plays each time it comes into view. The real value is always in the page (screen readers, reduced motion, no script).
+const rnd = () => String((Math.random() * 10) | 0);
+export function Count({ value, className = '', duration = 1.7, delay = 0, manual = false }) {
+  const text = String(value);
+  const host = useRef();
+  const live = useRef();
+  useEffect(() => {
+    const el = host.current;
+    const out = live.current;
+    if (!el || !out || reduced()) return undefined;
+    const chars = Array.from(text);
+    const digits = chars.map((c, i) => (/\d/.test(c) ? i : -1)).filter((i) => i >= 0);
+    if (!digits.length) return undefined;
+    let raf = 0;
+    let t0 = 0;
+    let tick = 0;
+    let shown = chars.slice();
+    const settleAt = (i) => delay + 0.35 + (digits.indexOf(i) / Math.max(1, digits.length)) * duration * 0.7 + 0.25 * duration * 0.3;
+    const scramble = () => {
+      shown = chars.map((c) => (/\d/.test(c) ? rnd() : c));
+      out.textContent = shown.join('');
+    };
+    scramble();
+    el.classList.add('is-live');
+    const run = (now) => {
+      if (!t0) t0 = now;
+      const t = (now - t0) / 1000;
+      if (now - tick > 55) {
+        tick = now;
+        shown = chars.map((c, i) => (/\d/.test(c) ? (t >= settleAt(i) ? c : rnd()) : c));
+        out.textContent = shown.join('');
+      }
+      if (t < settleAt(digits[digits.length - 1]) + 0.1) raf = requestAnimationFrame(run);
+      else {
+        out.textContent = text;
+        el.classList.remove('is-live');
+      }
+    };
+    const play = () => {
+      cancelAnimationFrame(raf);
+      t0 = 0;
+      tick = 0;
+      el.classList.add('is-live');
+      raf = requestAnimationFrame(run);
+    };
+    // manual figures wait for a 'count:play' event (the story fires it when its figures appear); the rest play on entering the screen
+    el.addEventListener('count:play', play);
+    const io = manual
+      ? null
+      : new IntersectionObserver(
+          ([e]) => {
+            cancelAnimationFrame(raf);
+            if (e.isIntersecting) play();
+            else {
+              scramble();
+              el.classList.add('is-live');
+            }
+          },
+          { threshold: 0.6 }
+        );
+    io?.observe(el);
+    return () => {
+      io?.disconnect();
+      el.removeEventListener('count:play', play);
+      cancelAnimationFrame(raf);
+      el.classList.remove('is-live');
+    };
+  }, [text, duration, delay, manual]);
+  return (
+    <span ref={host} className={`count ${className}`}>
+      <span className="count__ghost">{text}</span>
+      <span ref={live} className="count__live" aria-hidden="true" />
+    </span>
+  );
+}
+
+// Plain text in which every figure is a <Count>. "1,200 homes in 8 localities" becomes text, Count, text, Count, text.
+export function Nums({ children }) {
+  const parts = String(children).split(/(\d[\d,.]*)/);
+  return parts.map((p, i) => (/^\d/.test(p) ? <Count key={i} value={p} /> : p));
 }
 
 export function Field({ label, name, error, children, hint }) {

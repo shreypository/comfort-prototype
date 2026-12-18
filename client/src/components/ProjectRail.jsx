@@ -5,7 +5,7 @@ import { bySlug, STATUS_LABEL } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
 import { gsap, ScrollTrigger } from '../lib/motion.js';
 
-const SLUGS = ['comfort-heights', 'comfort-vimalaprabha', 'residential-jp-nagar-9th-phase', 'commercial-complex-malleswaram'];
+const SLUGS = ['comfort-heights', 'comfort-vimalaprabha', 'residential-jp-nagar-9th-phase'];
 const ITEMS = SLUGS.map(bySlug);
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -65,7 +65,7 @@ export default function ProjectRail() {
       <div className="rail__head">
         <div>
           <Eyebrow>Ongoing &amp; upcoming</Eyebrow>
-          <h2 className="h2">Homes <em>taking shape.</em></h2>
+          <h2 className="h2">Homes <em>Taking Shape.</em></h2>
         </div>
         <p className="rail__count" aria-live="polite"><b>{pad(active + 1)}</b><span> / {pad(ITEMS.length)}</span></p>
       </div>

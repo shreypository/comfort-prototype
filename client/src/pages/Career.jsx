@@ -3,7 +3,6 @@ import { Btn, Field } from '../components/Ui.jsx';
 import { postCareer } from '../lib/api.js';
 import { useReveal, useDrift } from '../lib/motion.js';
 import PageHero from '../components/PageHero.jsx';
-import Archive from '../components/Archive.jsx';
 
 export default function Career() {
   const root = useRef();
@@ -38,7 +37,7 @@ export default function Career() {
     <div ref={root} className="page career">
       <PageHero image="comfort-greens" alt="Illustrative 3D render of Comfort Greens">
         <span className="eyebrow" data-r>Careers</span>
-        <h1 className="h1" data-r data-r-delay="0.05">Work <em>with us.</em></h1>
+        <h1 className="h1" data-r data-r-delay="0.05">Work <em>With Us.</em></h1>
         <p className="lead" data-r data-r-delay="0.08">
           Building a home takes many skills, from the drawing board to the housewarming. We are always looking for the right people to join our team.
         </p>
@@ -78,7 +77,6 @@ export default function Career() {
           )}
         </div>
       </div>
-      <Archive keys={['street', 'vidhana', 'lalbagh', 'siege']} title="A good city to build a career in." />
     </div>
   );
 }

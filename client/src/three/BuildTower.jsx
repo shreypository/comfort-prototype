@@ -1,16 +1,23 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { PALETTES, FLOOR_H, rng, canvasTexture, noiseTexture, glowTexture } from './Tower.jsx';
+import { FLOOR_H, rng, canvasTexture, noiseTexture } from './Tower.jsx';
 
-// The construction model used by the scroll story. It is built the way a real tower is:
-//   stage 0  structure   columns, concrete core and floor slabs rise first
-//   stage 1  envelope    stone fascia, corner piers, glass and mullions follow a few floors behind
-//   stage 2  fit-out     balconies slide out, rails, brass fins and sunshades, then the roof garden
-// A tower crane works beside it and green safety netting wraps the open floors until they are finished.
+// The construction model used by the home page: Comfort Heights, two facing blocks around a pool courtyard.
+// It is built the way a real tower is:
+//   stage 0  structure   concrete slabs, columns and the core rise first
+//   stage 1  envelope    ochre piers, cream infill walls and windows follow a few floors behind
+//   stage 2  fit-out     balconies slide out, glass rails, the yellow terrace frames, then the roof pergola
+// then the courtyard is landscaped: lawn, pool, palms, hedges and lamps.
+// A tower crane works in the courtyard and green safety netting wraps the open floors until they are finished.
+// The facade follows the client's own elevations: ochre piers, cream bays, white balconies with glass rails,
+// yellow cantilevered frames at the corners and a white pergola on the roof.
 
-const SLAB = 0.7;
+const SLAB = 0.6;
 const BODY = FLOOR_H - SLAB;
+const W = 30; // block width (x)
+const D = 17; // block depth (z)
+const GAP = 10; // courtyard between the blocks
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const smooth = (a, b, x) => {
@@ -26,9 +33,19 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const cyl = new THREE.CylinderGeometry(1, 1, 1, 12);
 const ico = new THREE.IcosahedronGeometry(1, 2);
 const plane = new THREE.PlaneGeometry(1, 1);
+const trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 1, 8);
+const frondGeo = (() => {
+  const g = new THREE.ConeGeometry(0.5, 4.2, 3, 1);
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0, 2.1);
+  return g;
+})();
 
-// A unit box whose texture coordinates are scaled to real-world size, so concrete keeps its grain on any slab.
+// A unit box whose texture coordinates are scaled to real-world size, so plaster keeps its grain on any wall.
+const geoCache = new Map();
 function uvBox(sx, sy, sz, tile = 2.6) {
+  const key = `${sx}|${sy}|${sz}|${tile}`;
+  if (geoCache.has(key)) return geoCache.get(key);
   const g = new THREE.BoxGeometry(1, 1, 1);
   const uv = g.attributes.uv;
   const dims = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
@@ -38,6 +55,7 @@ function uvBox(sx, sy, sz, tile = 2.6) {
       uv.setXY(i, (uv.getX(i) * dims[f][0]) / tile, (uv.getY(i) * dims[f][1]) / tile);
     }
   }
+  geoCache.set(key, g);
   return g;
 }
 
@@ -62,42 +80,51 @@ function concreteTexture() {
         g.arc(x, y, 3.4, 0, 6.283);
         g.fill();
       }
-      for (let i = 0; i < 16; i++) {
-        const x = r() * w;
-        const gr = g.createLinearGradient(x, 0, x, h);
-        gr.addColorStop(0, 'rgba(60,55,50,0)');
-        gr.addColorStop(0.5, `rgba(60,55,50,${0.05 + r() * 0.08})`);
-        gr.addColorStop(1, 'rgba(60,55,50,0)');
-        g.fillStyle = gr;
-        g.fillRect(x, 0, 3 + r() * 9, h);
+    },
+    { repeat: true }
+  );
+}
+
+function grassTexture() {
+  const r = rng(5);
+  return canvasTexture(
+    512,
+    512,
+    (g, w, h) => {
+      g.fillStyle = '#5f8a3e';
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 11000; i++) {
+        const l = 30 + r() * 30;
+        g.fillStyle = `hsl(${86 + r() * 26},${36 + r() * 24}%,${l}%)`;
+        g.fillRect(r() * w, r() * h, 1 + r() * 3, 2 + r() * 5);
       }
     },
     { repeat: true }
   );
 }
 
-// Curtain wall: dark reflective vision glass above, a lighter fritted spandrel panel at the slab edge.
-function glassTexture(seed) {
-  const r = rng(seed);
-  return canvasTexture(640, 256, (g, w, h) => {
-    const bays = 5;
-    const bw = w / bays;
-    for (let b = 0; b < bays; b++) {
-      const x = b * bw;
-      const hue = 206 + r() * 18;
-      const sat = 38 + r() * 22;
-      const l0 = 12 + r() * 6;
-      const gr = g.createLinearGradient(0, 0, 0, h * 0.78);
-      gr.addColorStop(0, `hsl(${hue},${sat}%,${l0 + 8}%)`);
-      gr.addColorStop(1, `hsl(${hue},${sat}%,${l0}%)`);
-      g.fillStyle = gr;
-      g.fillRect(x, 0, bw, h * 0.78);
-      g.fillStyle = `hsl(${hue - 4},${sat - 14}%,${25 + r() * 5}%)`;
-      g.fillRect(x, h * 0.78, bw, h * 0.22);
-    }
-    g.fillStyle = 'rgba(255,255,255,0.07)';
-    for (let y = h * 0.8; y < h; y += 6) for (let x = 0; x < w; x += 6) g.fillRect(x + (y % 12 ? 3 : 0), y, 2, 2);
-  });
+function paverTexture() {
+  return canvasTexture(
+    256,
+    256,
+    (g, w, h) => {
+      g.fillStyle = '#cfcbc2';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(70,66,60,0.35)';
+      g.lineWidth = 2;
+      for (let i = 0; i <= w; i += 64) {
+        g.beginPath();
+        g.moveTo(i, 0);
+        g.lineTo(i, h);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(0, i);
+        g.lineTo(w, i);
+        g.stroke();
+      }
+    },
+    { repeat: true }
+  );
 }
 
 function netTexture() {
@@ -156,44 +183,51 @@ function trussTexture() {
   );
 }
 
-function useBuildMaterials(palette) {
-  const p = PALETTES[palette] || PALETTES.ochre;
+const WIN_COL = ['#41587a', '#4c6488', '#3a506e', '#455d80'];
+const WIN_GLOW = ['#ffb86a', '#ffd694', '#ffa257', '#000000'];
+
+function useBuildMaterials() {
   return useMemo(() => {
     const concrete = concreteTexture();
-    const interior = [0, 1, 2, 3].map(
-      (i) =>
-        new THREE.MeshStandardMaterial({
-          color: '#0a1220',
-          roughness: 0.9,
-          emissive: new THREE.Color('#ffffff'),
-          emissiveMap: glowTexture(11 + i * 17, 5),
-          emissiveIntensity: 0,
-        })
-    );
+    const plaster = noiseTexture(9, 2600, 150, 70);
+    plaster.repeat.set(1, 1);
+    const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.84, ...o });
+    const grass = grassTexture();
+    grass.repeat.set(26, 15);
+    const paver = paverTexture();
+    paver.repeat.set(5, 5);
+    const interior = [
+      ...WIN_COL.map((c, i) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.6, roughness: 0.1, envMapIntensity: 2.2, emissive: new THREE.Color(WIN_GLOW[i]), emissiveIntensity: 0 })),
+      ...['#a3bcc0', '#8fabb1'].map((c, i) => new THREE.MeshPhysicalMaterial({ color: c, metalness: 0.3, roughness: 0.05, envMapIntensity: 2.4, clearcoat: 1, transparent: true, opacity: 0.9, emissive: new THREE.Color(i ? '#ffd694' : '#ffb86a'), emissiveIntensity: 0 })),
+    ];
     return {
       interior,
       concrete: new THREE.MeshStandardMaterial({ map: concrete, color: '#aaa69e', roughness: 0.96, bumpMap: concrete, bumpScale: 1.4 }),
-      stone: new THREE.MeshStandardMaterial({ map: concrete, color: p.stone, roughness: 0.78, bumpMap: concrete, bumpScale: 0.9 }),
-      stoneDark: new THREE.MeshStandardMaterial({ map: concrete, color: new THREE.Color(p.stone).multiplyScalar(0.64), roughness: 0.84, bumpMap: concrete, bumpScale: 1.1 }),
-      glass: new THREE.MeshPhysicalMaterial({
-        map: glassTexture(5),
-        color: '#ffffff',
-        metalness: 0.55,
-        roughness: 0.03,
-        envMapIntensity: 3.6,
-        clearcoat: 1,
-        clearcoatRoughness: 0.04,
-        transparent: true,
-        opacity: 0.94,
-      }),
-      rail: new THREE.MeshPhysicalMaterial({ color: '#cfe3ee', roughness: 0.04, transparent: true, opacity: 0.3, envMapIntensity: 1.8 }),
+      ochre: std('#7c5a29', { bumpMap: plaster, bumpScale: 0.5 }),
+      ochreDark: std('#553b19'),
+      grey: std('#b3b4b0', { roughness: 0.6 }),
+      scaf: new THREE.MeshStandardMaterial({ color: '#9aa0a4', metalness: 0.7, roughness: 0.4 }),
+      carA: std('#c8cdd2', { metalness: 0.5, roughness: 0.3 }),
+      carB: std('#7b1e24', { metalness: 0.5, roughness: 0.3 }),
+      carC: std('#1f2a3a', { metalness: 0.5, roughness: 0.3 }),
+      cream: std('#cfcbc1', { bumpMap: plaster, bumpScale: 0.4 }),
+      creamDark: std('#b8b4a9', { bumpMap: plaster, bumpScale: 0.4 }),
+      white: std('#eeede9', { roughness: 0.6 }),
+      yellow: std('#e9a006', { roughness: 0.5, bumpMap: plaster, bumpScale: 0.3 }),
+      rail: new THREE.MeshPhysicalMaterial({ color: '#bcd9d6', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.5, envMapIntensity: 2, depthWrite: false }),
       metal: new THREE.MeshStandardMaterial({ color: '#0c0d10', metalness: 0.75, roughness: 0.32 }),
-      louver: new THREE.MeshStandardMaterial({ color: '#e9e6df', metalness: 0.5, roughness: 0.4 }),
-      brass: new THREE.MeshStandardMaterial({ color: p.brass, metalness: 0.92, roughness: 0.28, envMapIntensity: 1.6 }),
-      timber: new THREE.MeshStandardMaterial({ color: '#8a6a47', roughness: 0.7 }),
-      leaf: new THREE.MeshStandardMaterial({ color: '#476b34', roughness: 1 }),
-      trunk: new THREE.MeshStandardMaterial({ color: '#4b3a28', roughness: 1 }),
-      water: new THREE.MeshPhysicalMaterial({ color: '#16587a', roughness: 0.02, envMapIntensity: 2.4, clearcoat: 1 }),
+      solar: new THREE.MeshStandardMaterial({ color: '#39465a', metalness: 0.55, roughness: 0.28, envMapIntensity: 1.8 }),
+      timber: std('#8a6a47', { roughness: 0.7 }),
+      leaf: std('#4a7335', { roughness: 1 }),
+      leafLight: std('#6a9a3c', { roughness: 1 }),
+      frond: std('#3f7a2f', { roughness: 0.9, side: THREE.DoubleSide }),
+      trunk: std('#6b5a44', { roughness: 1 }),
+      soil: std('#7d6a50', { roughness: 1 }),
+      grass: new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }),
+      paver: new THREE.MeshStandardMaterial({ map: paver, roughness: 0.9 }),
+      stone: std('#d6d1c6', { map: concrete, roughness: 0.8 }),
+      stoneDark: std('#a8a398', { map: concrete, roughness: 0.84 }),
+      water: new THREE.MeshPhysicalMaterial({ color: '#2a95c0', roughness: 0.02, metalness: 0.1, envMapIntensity: 2.6, clearcoat: 1 }),
       lamp: new THREE.MeshStandardMaterial({ color: '#f6e3b0', emissive: '#ffcf80', emissiveIntensity: 0 }),
       rebar: new THREE.MeshStandardMaterial({ color: '#6a4a38', metalness: 0.6, roughness: 0.55 }),
       crane: new THREE.MeshStandardMaterial({ color: '#f0b323', roughness: 0.5, metalness: 0.3 }),
@@ -204,73 +238,226 @@ function useBuildMaterials(palette) {
       netTex: netTexture(),
       trussTex: trussTexture(),
     };
-  }, [p]);
+  }, []);
 }
 
-// Every repeated part of one tower, grouped into instanced meshes.
-function planBlock(floors, w, d, id, mats) {
+// The facade rhythm of one block, left to right as seen from the front. The second block is its mirror image.
+const SEGS = [
+  { t: 'wing', w: 4.5, ring: true },
+  { t: 'pier', w: 4 },
+  { t: 'win', w: 2 },
+  { t: 'bay', w: 7.5 },
+  { t: 'win', w: 2.5 },
+  { t: 'pier', w: 4 },
+  { t: 'wing', w: 5.5, ring: true },
+];
+const SEGMENTS = (() => {
+  let x = -W / 2;
+  return SEGS.map((s) => {
+    const o = { ...s, x0: x, xc: x + s.w / 2 };
+    x += s.w;
+    return o;
+  });
+})();
+
+// Every repeated part of one block, grouped into instanced meshes.
+function planBlock(floors, id, mir, mats) {
   const layers = {};
-  const dims = [];
   const add = (key, geo, mat, e, opts = {}) => {
     if (!layers[key]) layers[key] = { geo, mat, entries: [], ...opts };
     layers[key].entries.push(e);
   };
-  const E = (stage, lead, f, px, py, pz, sx, sy, sz, mode = 'grow', dir = 1) => ({ stage, lead, f, px, py, pz, sx, sy, sz, mode, dir });
-  const slabGeo = uvBox(w + 0.3, SLAB, d + 0.3);
-  const fasciaGeo = uvBox(w + 0.6, SLAB + 0.04, d + 0.6);
-  const coreGeo = uvBox(4.4, BODY, 5.6);
-  const colGeo = uvBox(0.55, BODY, 0.55);
-  const pilGeo = uvBox(0.9, FLOOR_H, 0.9);
-  const balGeo = uvBox(w * 0.62, 0.22, 2.3);
+  const E = (stage, lead, f, px, py, pz, sx, sy, sz, mode = 'grow', dir = 1) => ({ stage, lead, f, px: px * mir, py, pz, sx, sy, sz, mode, dir });
+  const CAST = { cast: true, receive: true };
 
   for (let f = 0; f < floors; f++) {
-    const fromTop = floors - 1 - f;
-    const fw = w * (fromTop === 0 ? 0.76 : fromTop <= 2 ? 0.92 : 1);
-    const fd = d * (fromTop === 0 ? 0.84 : 1);
-    dims.push({ fw, fd });
-    const bays = Math.max(3, Math.round(fw / 2.6));
-    const baysD = Math.max(3, Math.round(fd / 2.6));
+    const ft = floors - 1 - f; // floors below the roof
+    const ringFloor = ft === 2 || ft === 3;
 
     // stage 0: structure
-    add('slab', slabGeo, mats.concrete, E(0, -0.75, f, 0, SLAB / 2, 0, fw + 0.3, SLAB, fd + 0.3), { cast: true, receive: true });
-    add('core', coreGeo, mats.concrete, E(0, -0.4, f, 0, SLAB + BODY / 2, 0, 4.4, BODY, 5.6), { cast: true, receive: true });
-    for (let k = 0; k < 4; k++) {
-      const x = -fw / 2 + 0.5 + (k * (fw - 1)) / 3;
-      [1, -1].forEach((s) => add('col', colGeo, mats.concrete, E(0, 0, f, x, SLAB + BODY / 2, s * (fd / 2 - 0.5), 0.55, BODY, 0.55), { cast: true, receive: true }));
-    }
+    add('slab', uvBox(W - 0.2, SLAB, D - 0.2), mats.concrete, E(0, -0.75, f, 0, SLAB / 2, 0, W - 0.2, SLAB, D - 0.2), CAST);
+    add('core', uvBox(4.4, BODY, 5.6), mats.concrete, E(0, -0.4, f, 0, SLAB + BODY / 2, 0, 4.4, BODY, 5.6), CAST);
+    SEGMENTS.forEach((sg, i) => {
+      const x = Math.max(-W / 2 + 0.4, Math.min(W / 2 - 0.4, sg.x0));
+      [1, -1].forEach((s) => add('col', uvBox(0.55, BODY, 0.55), mats.concrete, E(0, 0, f, x, SLAB + BODY / 2, s * (D / 2 - 0.5), 0.55, BODY, 0.55), CAST));
+      if (i === SEGMENTS.length - 1) [1, -1].forEach((s) => add('col', uvBox(0.55, BODY, 0.55), mats.concrete, E(0, 0, f, W / 2 - 0.4, SLAB + BODY / 2, s * (D / 2 - 0.5), 0.55, BODY, 0.55), CAST));
+    });
 
-    // stage 1: envelope
-    add('fascia', fasciaGeo, mats.stone, E(1, -0.15, f, 0, SLAB / 2, 0, fw + 0.62, SLAB + 0.04, fd + 0.62), { cast: true, receive: true });
-    add('glass', box, mats.glass, E(1, -0.2, f, 0, SLAB + BODY / 2, 0, fw, BODY, fd));
-    add(`room${(f + id) % 4}`, box, mats.interior[(f + id) % 4], E(1, -0.5, f, 0, SLAB + BODY / 2, 0, fw - 0.25, BODY - 0.1, fd - 0.25));
-    for (let k = 0; k <= bays; k++) {
-      const x = -fw / 2 + (k * fw) / bays;
-      [1, -1].forEach((s) => add('mullion', box, mats.metal, E(1, -0.3, f, x, SLAB + BODY / 2, s * (fd / 2), 0.14, BODY, 0.36), { cast: true }));
-    }
-    for (let k = 1; k < baysD; k++) {
-      const z = -fd / 2 + (k * fd) / baysD;
-      [1, -1].forEach((s) => add('mullion', box, mats.metal, E(1, -0.3, f, s * (fw / 2), SLAB + BODY / 2, z, 0.36, BODY, 0.14), { cast: true }));
-    }
-    [1, -1].forEach((sx) => [1, -1].forEach((sz) => add('pilaster', pilGeo, mats.stoneDark, E(1, 0, f, sx * (fw / 2), FLOOR_H / 2, sz * (fd / 2), 0.9, FLOOR_H, 0.9), { cast: true, receive: true })));
+    const winAt = (xc, s, face, k) => {
+      const vi = (f * 3 + k * 5 + id * 2 + (s > 0 ? 1 : 0)) % 4;
+      add('wframe', box, mats.white, E(1, -0.3, f, xc, 1.95, s * (face + 0.02), 1.3, 1.55, 0.1), { cast: true });
+      add(`wglass${vi}`, box, mats.interior[vi], E(1, -0.35, f, xc, 1.95, s * (face + 0.04), 1.08, 1.33, 0.1));
+      add('ledge', box, mats.white, E(2, -0.3, f, xc, SLAB + 0.42, s * (face + 0.22), 1.7, 0.12, 0.46), { cast: true });
+      add('shade', box, mats.white, E(2, -0.35, f, xc, 2.78, s * (face + 0.3), 1.62, 0.07, 0.62), { cast: true });
+    };
 
-    // stage 2: fit-out
-    if (fromTop > 0) {
-      [1, -1].forEach((s) => {
-        const bz = s * (fd / 2 + 1.15);
-        const bwid = fw * 0.62;
-        add('balcony', balGeo, mats.stone, E(2, 0, f, 0, 0.11, bz, bwid, 0.22, 2.3, 'out', s), { cast: true, receive: true });
-        add('railglass', box, mats.rail, E(2, -0.35, f, 0, 0.22 + 0.55, s * (fd / 2 + 2.28), bwid, 1.1, 0.04));
-        add('railcap', box, mats.metal, E(2, -0.45, f, 0, 0.22 + 1.1, s * (fd / 2 + 2.28), bwid, 0.05, 0.09), { cast: true });
-        if ((f + id) % 2 === 0) [1, -1].forEach((e) => add('fin', box, mats.brass, E(2, -0.55, f, e * (bwid / 2), 0.22 + 0.85, bz, 0.1, 1.7, 2.3), { cast: true }));
+    // scaffolding stands in front of the long facades while the work is open, and comes down as the fit-out passes
+    [1, -1].forEach((s) => {
+      for (let k = 0; k <= 10; k++) {
+        add('scafpole', box, mats.scaf, { ...E(0, -0.6, f, -W / 2 - 1 + (k * (W + 2)) / 10, FLOOR_H / 2, s * (D / 2 + 2.9), 0.09, FLOOR_H, 0.09), until: -1.4 });
+      }
+      [1.15, 2.25].forEach((y) => add('scafrail', box, mats.scaf, { ...E(0, -0.6, f, 0, y, s * (D / 2 + 2.9), W + 2, 0.07, 0.07), until: -1.4 }));
+      add('scafdeck', box, mats.timber, { ...E(0, -0.6, f, 0, 1.15, s * (D / 2 + 2.45), W + 2, 0.06, 0.9), until: -1.4 });
+    });
+
+    // stage 1 and 2: the two long facades
+    [1, -1].forEach((s) => {
+      SEGMENTS.forEach((sg, si) => {
+        if (sg.t === 'pier') {
+          add('pier', uvBox(4, FLOOR_H, 1.2), mats.ochre, E(1, -0.1, f, sg.xc, FLOOR_H / 2, s * (D / 2), sg.w, FLOOR_H, 1.2), CAST);
+          winAt(sg.xc, s, D / 2 + 0.6, si);
+          [-1, 1].forEach((e) => add('rib', box, mats.ochreDark, E(1, -0.2, f, sg.xc + e * 1.55, FLOOR_H / 2, s * (D / 2 + 0.61), 0.09, FLOOR_H, 0.04)));
+        } else if (sg.t === 'bay') {
+          add('baywall', uvBox(7.5, FLOOR_H, 0.4), mats.creamDark, E(1, -0.2, f, sg.xc, FLOOR_H / 2, s * (D / 2 - 1.9), sg.w, FLOOR_H, 0.4), CAST);
+          const dw = sg.w - 1.9;
+          if (f > 0) {
+            const di = (f + id + (s > 0 ? 1 : 0)) % 2;
+            add(`door${di}`, box, mats.interior[4 + di], E(1, -0.4, f, sg.xc, SLAB + BODY / 2 + 0.05, s * (D / 2 - 1.66), dw, BODY - 0.45, 0.06));
+            [-1, 0, 1].forEach((k) => add('mull', box, mats.white, E(1, -0.4, f, sg.xc + (k * dw) / 3 - (k ? 0 : 0), SLAB + BODY / 2 + 0.05, s * (D / 2 - 1.62), 0.09, BODY - 0.45, 0.1)));
+            add('balcony', uvBox(5.6, 0.3, 2.9), mats.white, E(2, 0, f, sg.xc, 0.15, s * (D / 2 - 0.25), sg.w - 1.8, 0.3, 2.9, 'out', s), CAST);
+            add('railglass', box, mats.rail, E(2, -0.35, f, sg.xc, 0.3 + 0.52, s * (D / 2 + 1.15), sg.w - 1.8, 1.05, 0.05));
+            add('railcap', box, mats.white, E(2, -0.45, f, sg.xc, 0.3 + 1.06, s * (D / 2 + 1.15), sg.w - 1.8, 0.07, 0.12), { cast: true });
+            add('ac', box, mats.grey, E(2, -0.5, f, sg.xc + (f % 3 === 0 ? -1 : 1) * (sg.w / 2 - 1.5), 0.3 + 0.28, s * (D / 2 - 1.2), 0.9, 0.56, 0.42), { cast: true });
+            if ((f + id + (s > 0 ? 1 : 0)) % 3 === 0) add('pot', ico, mats.leaf, E(2, -0.6, f, sg.xc + ((f + id) % 2 ? 1 : -1) * (sg.w / 2 - 1.9), 0.3 + 0.62, s * (D / 2 + 0.7), 0.5, 0.6, 0.5));
+          } else {
+            // the entrance: a glass lobby under a white canopy on two slim columns
+            add('lobby', box, mats.interior[4], E(1, -0.3, f, sg.xc, 1.55, s * (D / 2 - 1.66), dw, 2.5, 0.06));
+            add('canopy', uvBox(5.6, 0.26, 2.8), mats.white, E(2, 0, f, sg.xc, FLOOR_H - 0.45, s * (D / 2 - 0.2), sg.w - 1.8, 0.26, 2.8, 'out', s), CAST);
+            [-1, 1].forEach((e) => add('lcol', box, mats.metal, E(2, -0.2, f, sg.xc + e * (sg.w / 2 - 1.2), 1.35, s * (D / 2 + 1.0), 0.18, 2.7, 0.18), { cast: true }));
+          }
+          [-1, 1].forEach((e) => add('pilaster', uvBox(0.9, FLOOR_H, 2.9), mats.ochre, E(1, 0, f, sg.xc + e * (sg.w / 2 - 0.45), FLOOR_H / 2, s * (D / 2 - 0.25), 0.9, FLOOR_H, 2.9), CAST));
+        } else {
+          // cream wall: a window stack, or the wing with its balcony and terrace frame
+          add(`wall${sg.w}`, uvBox(sg.w, FLOOR_H, 0.7), mats.cream, E(1, -0.2, f, sg.xc, FLOOR_H / 2, s * (D / 2 - 0.35), sg.w, FLOOR_H, 0.7), CAST);
+          add('band', box, mats.white, E(2, -0.3, f, sg.xc, FLOOR_H - 0.07, s * (D / 2 + 0.05), sg.w, 0.14, 0.12), { cast: true });
+          if (sg.t === 'win') {
+            winAt(sg.xc, s, D / 2, si);
+          } else {
+            const out = sg.xc < 0 ? -1 : 1;
+            winAt(sg.xc - out * (sg.w / 2 - 1.2), s, D / 2, si);
+            if (!ringFloor && f > 0) {
+              const bx = sg.xc + out * 0.85;
+              add('wdoor', box, mats.interior[4 + ((f + id) % 2)], E(1, -0.4, f, bx, 1.7, s * (D / 2 + 0.04), 1.5, 2.2, 0.06));
+              add('wbal', uvBox(2.2, 0.26, 1.6), mats.white, E(2, 0, f, bx, 0.13, s * (D / 2 + 0.7), 2.2, 0.26, 1.6, 'out', s), CAST);
+              add('wrail', box, mats.rail, E(2, -0.35, f, bx, 0.26 + 0.5, s * (D / 2 + 1.46), 2.2, 1.0, 0.05));
+              add('wcap', box, mats.white, E(2, -0.45, f, bx, 0.26 + 1.0, s * (D / 2 + 1.46), 2.2, 0.07, 0.12));
+            }
+            if (sg.ring && ft === 3) {
+              // The yellow terrace frame: two storeys, open to the front, a planted terrace inside.
+              const rw = sg.w + 2.4;
+              const cx = sg.xc + out * 1.2;
+              const fz = s * (D / 2);
+              add('ringslab', uvBox(6, 0.7, 4.2), mats.yellow, E(2, 0, f, cx, 0.36, fz, rw, 0.7, 4.2), CAST);
+              add('ringslab', uvBox(6, 0.7, 4.2), mats.yellow, E(2, -0.3, f, cx, 2 * FLOOR_H - 0.36, fz, rw, 0.7, 4.2), CAST);
+              [-1, 1].forEach((e) => add('ringside', uvBox(0.6, 2 * FLOOR_H - 1.4, 4.2), mats.yellow, E(2, -0.1, f, cx + e * (rw / 2 - 0.3), FLOOR_H, fz, 0.6, 2 * FLOOR_H - 1.4, 4.2), CAST));
+              [0, 1].forEach((k) => {
+                add('terrace', uvBox(5, 0.22, 3.6), mats.white, E(2, -0.2 - k * 0.3, f + k, cx, 0.8, s * (D / 2 + 0.1), rw - 1.3, 0.22, 3.6, 'out', s), CAST);
+                add('railglass', box, mats.rail, E(2, -0.6 - k * 0.3, f + k, cx, 0.94 + 0.52, s * (D / 2 + 1.85), rw - 1.3, 1.0, 0.05));
+                add('railcap', box, mats.white, E(2, -0.7 - k * 0.3, f + k, cx, 0.94 + 1.02, s * (D / 2 + 1.85), rw - 1.3, 0.07, 0.12));
+                add('planter', box, mats.leafLight, E(2, -0.5 - k * 0.3, f + k, cx, 0.9 + 0.3, s * (D / 2 + 1.35), rw - 2.2, 0.5, 0.8));
+                add('shrub', ico, mats.leaf, E(2, -0.6 - k * 0.3, f + k, cx - 0.8 + k * 1.6, 1.0 + 1.0, s * (D / 2 + 0.5), 1.1, 1.15, 1.1));
+                add('shrub', ico, mats.leaf, E(2, -0.65 - k * 0.3, f + k, cx + 1.2 - k * 1.2, 1.0 + 0.7, s * (D / 2 + 1.0), 0.8, 0.8, 0.8));
+              });
+            }
+          }
+        }
       });
-    }
-    [1, -1].forEach((s) => add('louver', box, mats.louver, E(2, -0.2, f, 0, SLAB + BODY - 0.15, s * (fd / 2 + 0.4), fw, 0.07, 0.9), { cast: true }));
+    });
+
+    // the two short ends of the block
+    [1, -1].forEach((e) => {
+      add('endwall', uvBox(0.7, FLOOR_H, D - 1.4), mats.cream, E(1, -0.2, f, e * (W / 2 - 0.35), FLOOR_H / 2, 0, 0.7, FLOOR_H, D - 1.4), CAST);
+      add('endpier', uvBox(1.2, FLOOR_H, 3.6), mats.ochre, E(1, -0.1, f, e * (W / 2), FLOOR_H / 2, 0, 1.2, FLOOR_H, 3.6), CAST);
+      [-1, 1].forEach((z) => add('strip', uvBox(0.1, FLOOR_H, 1.0), mats.stoneDark, E(1, -0.25, f, e * (W / 2 + 0.04), FLOOR_H / 2, z * 3.3, 0.1, FLOOR_H, 1.0)));
+      const vi = (f + id + (e > 0 ? 1 : 0)) % 4;
+      add('xframe', box, mats.white, E(1, -0.3, f, e * (W / 2 + 0.02), 1.95, -5.4, 0.1, 1.55, 1.3), { cast: true });
+      add(`xglass${vi}`, box, mats.interior[vi], E(1, -0.35, f, e * (W / 2 + 0.04), 1.95, -5.4, 0.1, 1.33, 1.08));
+      if (f > 0) {
+        add('xdoor', box, mats.interior[4 + ((f + id) % 2)], E(1, -0.4, f, e * (W / 2 + 0.04), 1.7, 5.4, 0.06, 2.2, 1.5));
+        const dir = e * mir;
+        add('xbal', uvBox(1.6, 0.26, 2.2), mats.white, E(2, 0, f, e * (W / 2 + 0.7), 0.13, 5.4, 1.6, 0.26, 2.2, 'outx', dir), CAST);
+        add('xrail', box, mats.rail, E(2, -0.35, f, e * (W / 2 + 1.46), 0.26 + 0.5, 5.4, 0.05, 1.0, 2.2));
+      }
+    });
   }
-  return { layers: Object.entries(layers).map(([key, l]) => ({ key, ...l })), dims };
+  return { layers: Object.entries(layers).map(([key, l]) => ({ key, ...l })) };
 }
 
-function Block({ x, z, w, d, floors, mats, state, id }) {
-  const { layers, dims } = useMemo(() => planBlock(floors, w, d, id, mats), [floors, w, d, id, mats]);
+// The roof of one block: the white slab, lift core and penthouse, solar panels, pergolas, and green terraces on the pier tops.
+function Roof({ mats, mir }) {
+  const m = (x) => x * mir;
+  const piers = SEGMENTS.filter((s) => s.t === 'pier');
+  const bay = SEGMENTS.find((s) => s.t === 'bay');
+  return (
+    <>
+      <mesh geometry={box} material={mats.white} position={[0, 0.22, 0]} scale={[W + 1.2, 0.44, D + 1.2]} castShadow receiveShadow />
+      {[1, -1].map((s) => (
+        <mesh key={`par${s}`} geometry={box} material={mats.white} position={[0, 0.7, s * (D / 2 + 0.5)]} scale={[W + 1.2, 0.5, 0.2]} castShadow />
+      ))}
+      {[1, -1].map((s) => (
+        <mesh key={`parx${s}`} geometry={box} material={mats.white} position={[s * (W / 2 + 0.5), 0.7, 0]} scale={[0.2, 0.5, D + 1.2]} castShadow />
+      ))}
+      <mesh geometry={box} material={mats.white} position={[m(-1.5), 2.0, -1.4]} scale={[16, 3.2, 6.2]} castShadow receiveShadow />
+      <mesh geometry={box} material={mats.white} position={[m(-6.5), 1.4, 3.0]} scale={[7, 2, 4.4]} castShadow receiveShadow />
+      <mesh geometry={box} material={mats.creamDark} position={[m(9), 2.0, -2.4]} scale={[4.4, 3.2, 4.4]} castShadow receiveShadow />
+      <mesh geometry={box} material={mats.white} position={[m(9), 3.75, -2.4]} scale={[4.8, 0.3, 4.8]} castShadow />
+      {Array.from({ length: 5 }, (_, i) => (
+        <mesh key={`sol${i}`} geometry={box} material={mats.solar} position={[m(-8.5 + i * 3.7), 3.78, -1.4]} rotation={[-0.32, 0, 0]} scale={[3.3, 0.07, 3.6]} castShadow />
+      ))}
+      {Array.from({ length: 3 }, (_, i) => (
+        <mesh key={`solb${i}`} geometry={box} material={mats.solar} position={[m(-8.5 + i * 3.6), 3.0, 3.0]} rotation={[-0.32, 0, 0]} scale={[3.2, 0.07, 3.2]} castShadow />
+      ))}
+      {[-1, 1].map((e) => (
+        <group key={`tank${e}`} position={[m(e * 3.4 - 12), 0.45, -5.2]}>
+          <mesh geometry={cyl} material={mats.white} position={[0, 0.8, 0]} scale={[1.05, 1.6, 1.05]} castShadow />
+          <mesh geometry={cyl} material={mats.grey} position={[0, 1.7, 0]} scale={[1.1, 0.12, 1.1]} />
+        </group>
+      ))}
+      <mesh geometry={box} material={mats.metal} position={[m(9), 6.2, -2.4]} scale={[0.07, 4.6, 0.07]} />
+      <mesh geometry={box} material={mats.metal} position={[m(9), 7.6, -2.4]} scale={[1.6, 0.05, 0.05]} />
+      <mesh geometry={box} material={mats.metal} position={[m(9), 6.7, -2.4]} scale={[1.0, 0.05, 0.05]} />
+      {/* pier tops: white cap, green terrace, glass rail */}
+      {piers.flatMap((p) =>
+        [1, -1].map((s) => (
+          <group key={`${p.xc}${s}`} position={[m(p.xc), 0, s * (D / 2)]}>
+            <mesh geometry={box} material={mats.white} position={[0, 0.2, 0]} scale={[p.w + 0.7, 0.4, 2.0]} castShadow receiveShadow />
+            <mesh geometry={box} material={mats.leafLight} position={[0, 0.5, 0]} scale={[p.w - 0.4, 0.2, 1.4]} />
+            <mesh geometry={box} material={mats.rail} position={[0, 0.9, s * 0.98]} scale={[p.w + 0.7, 0.8, 0.05]} />
+            <mesh geometry={ico} material={mats.leaf} position={[-0.9, 0.95, 0]} scale={[0.55, 0.55, 0.55]} />
+            <mesh geometry={ico} material={mats.leaf} position={[0.9, 0.85, 0]} scale={[0.45, 0.45, 0.45]} />
+          </group>
+        ))
+      )}
+      {/* pergolas over the bay: white fins on slim posts */}
+      {[1, -1].map((s) => (
+        <group key={`per${s}`} position={[m(bay.xc), 0, s * (D / 2 - 2.6)]}>
+          {[-1, 1].flatMap((e) => [-1, 1].map((g) => (
+            <mesh key={`${e}${g}`} geometry={box} material={mats.white} position={[e * (bay.w / 2 - 0.3), 1.5, g * 2.3]} scale={[0.22, 3.0, 0.22]} castShadow />
+          )))}
+          {Array.from({ length: 11 }, (_, i) => (
+            <mesh key={i} geometry={box} material={mats.white} position={[-bay.w / 2 + 0.4 + (i * (bay.w - 0.8)) / 10, 3.25, 0]} rotation={[0, 0, 0]} scale={[0.26, 0.2, 5.4]} castShadow />
+          ))}
+          <mesh geometry={box} material={mats.white} position={[0, 3.45, 2.5]} scale={[bay.w, 0.28, 0.3]} castShadow />
+          <mesh geometry={box} material={mats.white} position={[0, 3.45, -2.5]} scale={[bay.w, 0.28, 0.3]} castShadow />
+        </group>
+      ))}
+      {/* roof glass edge and a planted terrace at the ends */}
+      {[1, -1].map((s) => (
+        <mesh key={`edge${s}`} geometry={box} material={mats.rail} position={[0, 1.0, s * (D / 2 + 0.55)]} scale={[W - 10, 0.8, 0.05]} />
+      ))}
+      {[-1, 1].map((e) => (
+        <group key={`tr${e}`} position={[m(e * 11.5), 0, 0]}>
+          <mesh geometry={box} material={mats.leafLight} position={[0, 0.5, 0]} scale={[5.4, 0.14, 4]} />
+          <mesh geometry={ico} material={mats.leaf} position={[-1, 1.0, 0.5]} scale={[0.7, 0.7, 0.7]} castShadow />
+          <mesh geometry={ico} material={mats.leaf} position={[1.2, 0.9, -0.6]} scale={[0.55, 0.55, 0.55]} castShadow />
+        </group>
+      ))}
+    </>
+  );
+}
+
+function Block({ x, z, floors, mats, state, id, mir }) {
+  const { layers } = useMemo(() => planBlock(floors, id, mir, mats), [floors, id, mir, mats]);
   const refs = useRef([]);
   const roof = useRef();
   const rods = useRef();
@@ -297,13 +484,17 @@ function Block({ x, z, w, d, floors, mats, state, id }) {
       const mesh = refs.current[i];
       if (!mesh) return;
       L.entries.forEach((e, k) => {
-        const t = ease(clamp01(N[e.stage] + e.lead - e.f));
+        let t = ease(clamp01(N[e.stage] + e.lead - e.f));
+        if (e.until !== undefined) t *= 1 - ease(clamp01(N[2] + e.until - e.f));
         if (t < 0.0008) {
           pos.set(0, -400, 0);
           scl.set(0.0001, 0.0001, 0.0001);
         } else if (e.mode === 'out') {
           pos.set(x + e.px, e.f * FLOOR_H + e.py, z + e.pz - e.dir * (e.sz / 2) * (1 - t));
           scl.set(e.sx, e.sy, Math.max(e.sz * t, 0.0001));
+        } else if (e.mode === 'outx') {
+          pos.set(x + e.px - e.dir * (e.sx / 2) * (1 - t), e.f * FLOOR_H + e.py, z + e.pz);
+          scl.set(Math.max(e.sx * t, 0.0001), e.sy, e.sz);
         } else {
           pos.set(x + e.px, e.f * FLOOR_H + (e.py - e.sy / 2) + (e.sy * t) / 2, z + e.pz);
           scl.set(e.sx, Math.max(e.sy * t, 0.0001), e.sz);
@@ -315,21 +506,20 @@ function Block({ x, z, w, d, floors, mats, state, id }) {
     });
 
     if (roof.current) {
-      const t = ease(clamp01(N[2] - (floors - 0.6)));
+      const t = ease(clamp01(N[2] - (floors - 0.9)));
       roof.current.visible = t > 0.002;
-      roof.current.scale.setScalar(Math.max(t, 0.001));
+      roof.current.scale.set(1, Math.max(t, 0.001), 1);
     }
 
     // rebar stubs on the newest slab, until the structure is topped out
     if (rods.current) {
       const topF = Math.min(N[0], floors);
       const live = N[0] > 0.25 && N[0] < floors + 0.2;
-      const dm = dims[Math.min(floors - 1, Math.max(0, Math.floor(topF)))];
       const yTop = topF * FLOOR_H;
       const pts = [];
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => pts.push([sx * (dm.fw / 2 - 0.3), sz * (dm.fd / 2 - 0.3)]));
-      [-0.5, 0.5].forEach((o) => [1, -1].forEach((s) => pts.push([o * dm.fw * 0.8, s * (dm.fd / 2 - 0.3)])));
-      [1, -1].forEach((s) => pts.push([s * (dm.fw / 2 - 0.3), 0]));
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => pts.push([sx * (W / 2 - 0.4), sz * (D / 2 - 0.4)]));
+      [-0.5, 0.5].forEach((o) => [1, -1].forEach((s) => pts.push([o * W * 0.8, s * (D / 2 - 0.4)])));
+      [1, -1].forEach((s) => pts.push([s * (W / 2 - 0.4), 0]));
       pts.forEach(([px, pz], i) => {
         pos.set(x + px, yTop + 0.9, z + pz);
         scl.set(live ? 0.045 : 0.0001, live ? 1.8 : 0.0001, live ? 0.045 : 0.0001);
@@ -345,10 +535,10 @@ function Block({ x, z, w, d, floors, mats, state, id }) {
     const h = yt - yb;
     const show = N[0] > 0.4 && N[2] < floors - 0.25 && h > 1;
     const specs = [
-      { rx: 0, px: 0, pz: d / 2 + 3.4, width: w + 6.8 },
-      { rx: Math.PI, px: 0, pz: -(d / 2 + 3.4), width: w + 6.8 },
-      { rx: Math.PI / 2, px: w / 2 + 3.4, pz: 0, width: d + 6.8 },
-      { rx: -Math.PI / 2, px: -(w / 2 + 3.4), pz: 0, width: d + 6.8 },
+      { rx: 0, px: 0, pz: D / 2 + 3.6, width: W + 6 },
+      { rx: Math.PI, px: 0, pz: -(D / 2 + 3.6), width: W + 6 },
+      { rx: Math.PI / 2, px: W / 2 + 2.6, pz: 0, width: D + 7 },
+      { rx: -Math.PI / 2, px: -(W / 2 + 2.6), pz: 0, width: D + 7 },
     ];
     planes.current.forEach((pl, i) => {
       if (!pl) return;
@@ -377,8 +567,6 @@ function Block({ x, z, w, d, floors, mats, state, id }) {
     }
   });
 
-  const topW = w * 0.76;
-  const topD = d * 0.84;
   return (
     <group>
       {layers.map((L, i) => (
@@ -389,26 +577,7 @@ function Block({ x, z, w, d, floors, mats, state, id }) {
         <mesh key={i} ref={(el) => (planes.current[i] = el)} geometry={plane} material={mt} visible={false} />
       ))}
       <group ref={roof} position={[x, floors * FLOOR_H, z]}>
-        <mesh geometry={box} material={mats.stone} position={[0, 0.15, 0]} scale={[topW + 0.5, 0.3, topD + 0.5]} castShadow receiveShadow />
-        <mesh geometry={box} material={mats.glass} position={[0, 0.65, topD / 2 + 0.1]} scale={[topW, 0.7, 0.05]} />
-        <mesh geometry={box} material={mats.glass} position={[0, 0.65, -topD / 2 - 0.1]} scale={[topW, 0.7, 0.05]} />
-        <mesh geometry={box} material={mats.stoneDark} position={[0, 0.34, 0.9]} scale={[topW * 0.62, 0.12, 3.6]} receiveShadow />
-        <mesh geometry={box} material={mats.water} position={[0, 0.43, 0.9]} scale={[topW * 0.58, 0.06, 3.1]} />
-        {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => (
-          <mesh key={`${sx}${sz}`} geometry={box} material={mats.metal} position={[sx * topW * 0.4, 1.7, sz * topD * 0.3 - 1.2]} scale={[0.14, 3.2, 0.14]} castShadow />
-        )))}
-        {Array.from({ length: 9 }, (_, i) => (
-          <mesh key={i} geometry={box} material={mats.timber} position={[0, 3.35, -topD * 0.3 - 1.2 + (i * topD * 0.6) / 8]} scale={[topW * 0.84, 0.1, 0.16]} castShadow />
-        ))}
-        {[-2.6, -0.9, 0.9, 2.6].map((o, i) => (
-          <mesh key={i} geometry={box} material={mats.stone} position={[o, 0.5, -topD * 0.3 + 2.4]} scale={[1.1, 0.22, 0.46]} castShadow />
-        ))}
-        {[-1, 1].map((sx, i) => (
-          <group key={i} position={[sx * topW * 0.4, 0, topD * 0.32]}>
-            <mesh geometry={box} material={mats.stoneDark} position={[0, 0.5, 0]} scale={[1.3, 0.55, 1.3]} castShadow />
-            <mesh geometry={ico} material={mats.leaf} position={[0, 1.4, 0]} scale={[0.9, 0.9, 0.9]} castShadow />
-          </group>
-        ))}
+        <Roof mats={mats} mir={mir} />
       </group>
     </group>
   );
@@ -428,17 +597,16 @@ function Crane({ x, z, floors, state, mats }) {
   const trolley = useRef();
   const cable = useRef();
   const hookGroup = useRef();
-  const beacon = useRef();
   const mastBits = useRef([]);
   const mastPlanes = useMemo(() => [0, 1, 2, 3].map(() => trussMaterial(mats)), [mats]);
   const jibPlanes = useMemo(() => [0, 1, 2].map(() => trussMaterial(mats)), [mats]);
   const lastH = useRef(-1);
 
-  useFrame((_, dt) => {
+  useFrame(() => {
     const b = state.s_build;
     const N = stagesOf(b, floors);
     const H = Math.min(N[0], floors) * FLOOR_H + 13;
-    const show = Math.min(smooth(0.004, 0.03, b), 1 - smooth(floors - 2.2, floors + 0.4, N[2]));
+    const show = Math.min(smooth(0.004, 0.03, b), 1 - smooth(floors - 2.8, floors - 1.2, N[2]));
     g.current.visible = show > 0.01;
     if (show <= 0.01) return;
     g.current.scale.set(show, show, show);
@@ -446,7 +614,7 @@ function Crane({ x, z, floors, state, mats }) {
       lastH.current = H;
       mastBits.current.forEach((o) => {
         if (!o) return;
-        o.scale.y = o.userData.plane ? H : H;
+        o.scale.y = H;
         o.position.y = H / 2;
       });
       mastPlanes.forEach((mt) => mt.map.repeat.set(1, H / 1.4));
@@ -454,8 +622,7 @@ function Crane({ x, z, floors, state, mats }) {
     }
     const t = state.reduced ? 0 : performance.now() / 1000;
     jib.current.rotation.y = 0.5 + b * 5 + t * 0.07;
-    const tx = 15 + Math.sin(t * 0.22) * 6;
-    trolley.current.position.x = tx;
+    trolley.current.position.x = 15 + Math.sin(t * 0.22) * 6;
     const len = 7 + (1 + Math.sin(t * 0.37)) * 3.4;
     cable.current.scale.y = len;
     cable.current.position.y = -0.55 - len / 2;
@@ -478,7 +645,7 @@ function Crane({ x, z, floors, state, mats }) {
         <mesh geometry={box} material={mats.crane} position={[12, 1.05, 0]} scale={[25, 0.12, 0.12]} castShadow />
         <mesh geometry={box} material={mats.crane} position={[12, -0.1, 0.6]} scale={[25, 0.12, 0.12]} castShadow />
         <mesh geometry={box} material={mats.crane} position={[12, -0.1, -0.6]} scale={[25, 0.12, 0.12]} castShadow />
-        <mesh geometry={plane} material={jibPlanes[0]} position={[12, 0.5, 0.6]} scale={[25, 1.1, 1]} onUpdate={(o) => jibPlanes[0].map.repeat.set(25 / 1.1, 1)} />
+        <mesh geometry={plane} material={jibPlanes[0]} position={[12, 0.5, 0.6]} scale={[25, 1.1, 1]} onUpdate={() => jibPlanes[0].map.repeat.set(25 / 1.1, 1)} />
         <mesh geometry={plane} material={jibPlanes[1]} position={[12, 0.5, -0.6]} scale={[25, 1.1, 1]} onUpdate={() => jibPlanes[1].map.repeat.set(25 / 1.1, 1)} />
         <mesh geometry={box} material={mats.crane} position={[-4.5, 0.5, 0]} scale={[9, 0.12, 0.12]} castShadow />
         <mesh geometry={plane} material={jibPlanes[2]} position={[-4.5, 0.5, 0.5]} scale={[9, 1.1, 1]} onUpdate={() => jibPlanes[2].map.repeat.set(9 / 1.1, 1)} />
@@ -486,7 +653,7 @@ function Crane({ x, z, floors, state, mats }) {
           <mesh key={i} geometry={box} material={mats.weight} position={[-7.6 + i * 1.2, 0.05, 0]} scale={[1.1, 1.2, 1.5]} castShadow />
         ))}
         <mesh geometry={box} material={mats.cabin} position={[1.4, -0.9, 0.9]} scale={[1.7, 1.5, 1.6]} castShadow />
-        <mesh geometry={box} material={mats.glass} position={[2.26, -0.85, 0.9]} scale={[0.04, 0.9, 1.2]} />
+        <mesh geometry={box} material={mats.interior[4]} position={[2.26, -0.85, 0.9]} scale={[0.04, 0.9, 1.2]} />
         <mesh geometry={box} material={mats.crane} position={[0, 3.2, 0]} scale={[0.22, 4.6, 0.22]} castShadow />
         <mesh geometry={box} material={mats.steel} position={[11, 3.2, 0]} rotation={[0, 0, -0.2018]} scale={[22.5, 0.05, 0.05]} />
         <mesh geometry={box} material={mats.steel} position={[-4, 3.2, 0]} rotation={[0, 0, 0.5126]} scale={[9.2, 0.05, 0.05]} />
@@ -507,91 +674,199 @@ function Crane({ x, z, floors, state, mats }) {
   );
 }
 
-// The ground the tower stands on: a stone plinth that grows with it, and trees planted once the building is finished.
-function Site({ mats, blocks, floors, state }) {
+function Palm({ mats, h = 7, lean = 0.06, yaw = 0 }) {
+  return (
+    <group rotation={[0, yaw, 0]}>
+      <mesh geometry={trunkGeo} material={mats.trunk} position={[Math.sin(lean) * h * 0.5, h / 2, 0]} rotation={[0, 0, -lean]} scale={[1, h, 1]} castShadow />
+      <group position={[Math.sin(lean) * h, h, 0]}>
+        {Array.from({ length: 9 }, (_, i) => (
+          <group key={i} rotation={[0, (i / 9) * Math.PI * 2 + 0.3, 0]}>
+            <mesh geometry={frondGeo} material={mats.frond} rotation={[0.42 + (i % 3) * 0.22, 0, 0]} scale={[1, 0.16, 0.82 + (i % 2) * 0.16]} castShadow />
+          </group>
+        ))}
+        <mesh geometry={ico} material={mats.trunk} position={[0, -0.1, 0]} scale={[0.32, 0.3, 0.32]} />
+      </group>
+    </group>
+  );
+}
+
+const PALMS = [
+  [-44, 15, 7.4], [-36, 14.5, 6.6], [-27, 15, 7.8], [-18, 14.6, 6.8], [-10.5, 15, 7.2], [10.5, 15, 7.4], [18, 14.6, 6.6], [27, 15, 7.8], [36, 14.5, 6.8], [44, 15, 7.2],
+  [-6.4, 7.5, 6.2], [6.4, 7.5, 6.4], [-6.4, -9, 6.6], [6.4, -9, 6.2],
+];
+const TREES = [
+  [-48, -24, 3.2], [-34, -26, 3.8], [-20, -25, 3.4], [-6, -27, 3.6], [8, -26, 3.2], [22, -25, 3.8], [36, -26, 3.4], [48, -23, 3.2],
+  [-49, 4, 3.0], [-49, -9, 3.4], [49, 3, 3.2], [49, -10, 3.0],
+];
+
+// The ground the blocks stand on: a stone plinth, then once the building is finished the lawn, the paved courtyard and its pool, palms and hedges.
+function Site({ mats, floors, state }) {
   const plinth = useRef();
   const catcher = useRef();
-  const lobby = useRef();
-  const trees = useRef([]);
-  const podiumW = blocks === 2 ? 46 : 30;
-  const spots = useMemo(() => {
-    const r = rng(14);
+  const lawn = useRef();
+  const sprouts = useRef([]);
+  const hedge = useRef();
+  const bloom = useRef();
+  const hedges = useMemo(() => {
+    const r = rng(33);
     const out = [];
-    for (let i = 0; i < 9; i++) out.push({ x: -20 + i * 5, z: 13.4 + (r() - 0.5) * 0.8, s: 1.5 + r() * 0.6 });
-    for (let i = 0; i < 7; i++) out.push({ x: -17 + i * 5.6, z: -13.4 + (r() - 0.5) * 0.8, s: 1.4 + r() * 0.6 });
+    for (let x = -46; x <= 46; x += 4.6) if (Math.abs(x) > 5.5) out.push([x + (r() - 0.5) * 0.6, 17.4 + (r() - 0.5) * 0.4]);
+    for (let x = -46; x <= 46; x += 5.2) if (Math.abs(x) > 8) out.push([x + (r() - 0.5) * 0.8, 21.6 + (r() - 0.5) * 0.4]);
     return out;
   }, []);
+  const flowers = useMemo(() => {
+    const r = rng(8);
+    const cols = ['#e2334f', '#f2c623', '#f5f0e6', '#e86aa6'];
+    return Array.from({ length: 150 }, () => ({ x: (r() - 0.5) * 92, z: 16.6 + r() * 6.6, c: cols[(r() * 4) | 0], s: 0.14 + r() * 0.1 }));
+  }, []);
+  const lamps = useMemo(() => [-40, -28, -16, 16, 28, 40].map((x) => [x, 18.6]), []);
+  const arches = [[-32, 11.8], [-14, 11.8], [14, 11.8], [32, 11.8]];
+  const sproutList = useMemo(() => [
+    ...PALMS.map(([x, z, h], i) => ({ k: 'palm', x, z, h, i })),
+    ...TREES.map(([x, z, s], i) => ({ k: 'tree', x, z, s, i })),
+    ...arches.map(([x, z], i) => ({ k: 'arch', x, z, i })),
+    ...lamps.map(([x, z], i) => ({ k: 'lamp', x, z, i })),
+  ], [lamps]);
+
+  useLayoutEffect(() => {
+    const mesh = hedge.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    hedges.forEach(([x, z], i) => {
+      m.compose(new THREE.Vector3(x, 0.5 + 0.42, z), new THREE.Quaternion(), new THREE.Vector3(4.1, 0.84, 1.05));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    const bm = bloom.current;
+    const c = new THREE.Color();
+    flowers.forEach((f, i) => {
+      m.compose(new THREE.Vector3(f.x, 0.5 + 0.18, f.z), new THREE.Quaternion(), new THREE.Vector3(f.s, f.s, f.s));
+      bm.setMatrixAt(i, m);
+      bm.setColorAt(i, c.set(f.c));
+    });
+    bm.instanceMatrix.needsUpdate = true;
+    bm.instanceColor.needsUpdate = true;
+  }, [hedges, flowers]);
+
   useFrame(() => {
     const b = state.s_build;
-    const t = ease(clamp01(b / 0.045));
+    const t = ease(clamp01(b / 0.04));
     const on = t > 0.002;
+    // nothing of the site shows until the work begins: the opening page is the words alone
     plinth.current.visible = on;
     catcher.current.visible = on;
     if (on) plinth.current.scale.setScalar(Math.max(t, 0.001));
     const N2 = stagesOf(b, floors)[2];
-    const land = ease(clamp01((N2 - (floors - 1.6)) / 1.6));
-    lobby.current.visible = land > 0.002;
-    lobby.current.scale.setScalar(Math.max(land, 0.001));
-    trees.current.forEach((tr, i) => {
-      if (!tr) return;
-      const k = ease(clamp01(land * 1.4 - (i / spots.length) * 0.4));
-      tr.visible = k > 0.002;
-      tr.scale.setScalar(Math.max(k, 0.001));
+    const land = ease(clamp01((N2 - (floors - 1.4)) / 1.8));
+    lawn.current.visible = land > 0.002;
+    lawn.current.scale.set(Math.max(land, 0.001), 1, Math.max(land, 0.001));
+    sprouts.current.forEach((g, i) => {
+      if (!g) return;
+      const k = ease(clamp01(land * 1.5 - (i / sproutList.length) * 0.5));
+      g.visible = k > 0.002;
+      g.scale.setScalar(Math.max(k, 0.001));
     });
   });
+
+  const poolW = 9;
   return (
     <group>
       <group ref={plinth}>
-        <mesh geometry={box} material={mats.stone} position={[0, 0.2, 0]} scale={[podiumW, 0.4, 32]} receiveShadow castShadow />
-        <mesh geometry={box} material={mats.stoneDark} position={[0, 0.07, 17.6]} scale={[podiumW * 0.46, 0.14, 3.2]} receiveShadow />
-        <mesh geometry={box} material={mats.stoneDark} position={[0, 0.02, 19.6]} scale={[podiumW * 0.36, 0.04, 1.6]} receiveShadow />
+        <mesh geometry={box} material={mats.stone} position={[0, 0.25, 0]} scale={[102, 0.5, 62]} receiveShadow castShadow />
+        <mesh geometry={box} material={mats.soil} position={[0, 0.505, 0]} scale={[100, 0.02, 60]} receiveShadow />
       </group>
-      <group ref={lobby}>
-        <mesh geometry={box} material={mats.metal} position={[-10.5, 4.4, 11.6]} scale={[10, 0.25, 5.4]} castShadow />
-        <mesh geometry={box} material={mats.glass} position={[-10.5, 2.3, 9.3]} scale={[8.5, 3.6, 0.08]} />
-        {[-14, -7].map((px) => (
-          <mesh key={px} geometry={cyl} material={mats.metal} position={[px, 2.2, 13.6]} scale={[0.1, 4.4, 0.1]} castShadow />
+
+      <group ref={lawn}>
+        <mesh rotation-x={-Math.PI / 2} position={[0, 0.53, 0]} receiveShadow>
+          <planeGeometry args={[100, 60]} />
+          <primitive object={mats.grass} attach="material" />
+        </mesh>
+        {/* front road-side paving and the central courtyard walk */}
+        <mesh geometry={box} material={mats.paver} position={[0, 0.55, 19.4]} scale={[100, 0.05, 2.6]} receiveShadow />
+        <mesh geometry={box} material={mats.paver} position={[0, 0.55, 3]} scale={[GAP + 0.4, 0.05, 36]} receiveShadow />
+        <mesh geometry={box} material={mats.paver} position={[0, 0.555, -19]} scale={[GAP + 6, 0.05, 12]} receiveShadow />
+        {/* the pool */}
+        <mesh geometry={box} material={mats.stone} position={[0, 0.62, -1.5]} scale={[poolW + 1.6, 0.2, 9.6]} castShadow receiveShadow />
+        <mesh geometry={box} material={mats.water} position={[0, 0.73, -1.5]} scale={[poolW, 0.08, 8]} />
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} geometry={box} material={mats.stoneDark} position={[0, 0.6 - i * 0.04, 6 + i * 0.7]} scale={[poolW + 3 + i * 1.4, 0.12, 0.8]} receiveShadow />
         ))}
+        {/* the compound wall at the front, with the gate between two pillars */}
+        {[-1, 1].map((e) => (
+          <mesh key={`wall${e}`} geometry={box} material={mats.cream} position={[e * 29.5, 1.05, 26.5]} scale={[47, 1.1, 0.5]} castShadow receiveShadow />
+        ))}
+        {[-6, 6, -15, 15, -29.5, 29.5, -43, 43].map((x) => (
+          <group key={`pil${x}`} position={[x, 0, 26.5]}>
+            <mesh geometry={box} material={mats.ochre} position={[0, 1.15, 0]} scale={[0.9, 2.2, 0.9]} castShadow />
+            <mesh geometry={box} material={mats.white} position={[0, 2.3, 0]} scale={[1.15, 0.2, 1.15]} />
+          </group>
+        ))}
+        {/* a few cars on the drive */}
+        {[[-2.2, 13, 'carA'], [2.2, 18.5, 'carB'], [-2.2, 22, 'carC'], [2.2, 9.5, 'carC']].map(([x, z, c]) => (
+          <group key={`${x}${z}`} position={[x, 0.82, z]}>
+            <mesh geometry={box} material={mats[c]} position={[0, 0, 0]} scale={[1.9, 0.7, 4.2]} castShadow />
+            <mesh geometry={box} material={mats.interior[4]} position={[0, 0.55, -0.1]} scale={[1.7, 0.55, 2.2]} castShadow />
+          </group>
+        ))}
+        {/* the pavilion at the end of the courtyard */}
+        {[-1, 1].map((e) => (
+          <mesh key={e} geometry={box} material={mats.yellow} position={[e * 3.4, 2.4, -17]} scale={[0.4, 3.8, 0.4]} castShadow />
+        ))}
+        <mesh geometry={box} material={mats.yellow} position={[0, 4.5, -17]} scale={[7.6, 0.4, 1.2]} castShadow />
+        <mesh geometry={box} material={mats.white} position={[0, 3.9, -17]} scale={[7, 0.12, 0.5]} />
+        <instancedMesh ref={hedge} args={[box, mats.leaf, hedges.length]} castShadow receiveShadow frustumCulled={false} />
+        <instancedMesh ref={bloom} args={[ico, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 }), flowers.length]} frustumCulled={false} />
       </group>
-      {spots.map((s, i) => (
-        <group key={i} ref={(el) => (trees.current[i] = el)} position={[s.x, 0.4, s.z]} visible={false}>
-          <mesh geometry={cyl} material={mats.trunk} position={[0, s.s * 0.8, 0]} scale={[0.14, s.s * 1.6, 0.14]} castShadow />
-          <mesh geometry={ico} material={mats.leaf} position={[0, s.s * 2.1, 0]} scale={[s.s * 0.95, s.s * 0.85, s.s * 0.95]} castShadow />
-          <mesh geometry={ico} material={mats.leaf} position={[s.s * 0.35, s.s * 1.7, 0.2]} scale={[s.s * 0.6, s.s * 0.55, s.s * 0.6]} castShadow />
+
+      {sproutList.map((s, i) => (
+        <group key={`${s.k}${s.i}`} ref={(el) => (sprouts.current[i] = el)} position={[s.x, 0.54, s.z]} visible={false}>
+          {s.k === 'palm' && <Palm mats={mats} h={s.h} lean={0.05 + (s.i % 3) * 0.03} yaw={s.i * 1.3} />}
+          {s.k === 'tree' && (
+            <>
+              <mesh geometry={cyl} material={mats.trunk} position={[0, s.s * 0.9, 0]} scale={[0.22, s.s * 1.8, 0.22]} castShadow />
+              <mesh geometry={ico} material={mats.leaf} position={[0, s.s * 2.4, 0]} scale={[s.s * 1.05, s.s * 0.95, s.s * 1.05]} castShadow />
+              <mesh geometry={ico} material={mats.leafLight} position={[s.s * 0.5, s.s * 1.9, 0.3]} scale={[s.s * 0.7, s.s * 0.62, s.s * 0.7]} castShadow />
+            </>
+          )}
+          {s.k === 'arch' && (
+            <>
+              {[-1, 1].map((e) => (
+                <mesh key={e} geometry={box} material={mats.white} position={[e * 1.9, 2.1, 0]} scale={[0.5, 4.2, 0.6]} castShadow />
+              ))}
+              <mesh geometry={box} material={mats.white} position={[0, 4.35, 0]} scale={[4.3, 0.5, 0.7]} castShadow />
+            </>
+          )}
+          {s.k === 'lamp' && (
+            <>
+              <mesh geometry={cyl} material={mats.metal} position={[0, 1.6, 0]} scale={[0.07, 3.2, 0.07]} castShadow />
+              <mesh geometry={ico} material={mats.lamp} position={[0, 3.3, 0]} scale={[0.26, 0.26, 0.26]} />
+            </>
+          )}
         </group>
       ))}
+
       <mesh ref={catcher} rotation-x={-Math.PI / 2} position={[0, 0.004, 0]} receiveShadow visible={false}>
         <planeGeometry args={[340, 340]} />
-        <shadowMaterial transparent opacity={0.22} />
+        <shadowMaterial transparent opacity={0.2} />
       </mesh>
     </group>
   );
 }
 
-export function BuildModel({ state, palette = 'ochre', floors = 14, blocks = 2 }) {
-  const mats = useBuildMaterials(palette);
+export function BuildModel({ state, floors = 14 }) {
+  const mats = useBuildMaterials();
   state.mats = mats;
-  const w = 13;
-  const d = 16;
+  const cx = W / 2 + GAP / 2;
   useFrame(() => {
-    // Day glass is a mirror of the sky; at night it turns clear so the lit rooms show through.
-    mats.glass.opacity = THREE.MathUtils.lerp(0.94, 0.46, smooth(0.25, 0.85, state.s_dusk));
+    // At night the railing glass gives way so the lit rooms show through.
+    mats.rail.opacity = THREE.MathUtils.lerp(0.5, 0.26, smooth(0.25, 0.85, state.s_dusk));
   });
   return (
     <group>
-      <Site mats={mats} blocks={blocks} floors={floors} state={state} />
-      {blocks === 2 ? (
-        <>
-          <Block id={0} x={-11.5} z={-1.5} w={w} d={d} floors={floors} mats={mats} state={state} />
-          <Block id={1} x={11.5} z={2.5} w={w} d={d - 1.5} floors={Math.max(floors - 2, 6)} mats={mats} state={state} />
-          <Crane x={-1.5} z={-14} floors={floors} state={state} mats={mats} />
-        </>
-      ) : (
-        <>
-          <Block id={0} x={0} z={0} w={w + 2} d={d} floors={floors} mats={mats} state={state} />
-          <Crane x={13} z={-13} floors={floors} state={state} mats={mats} />
-        </>
-      )}
+      <Site mats={mats} floors={floors} state={state} />
+      <Block id={0} mir={1} x={-cx} z={0} floors={floors} mats={mats} state={state} />
+      <Block id={1} mir={-1} x={cx} z={0} floors={floors} mats={mats} state={state} />
+      <Crane x={0} z={-2} floors={floors} state={state} mats={mats} />
     </group>
   );
 }

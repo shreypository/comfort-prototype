@@ -4,25 +4,58 @@
     "since": 1990,
     "partner": "T. Narasimha Murthy",
     "partnerTitle": "Managing Partner",
-    "address": ["#2, North Park Road", "Kumara Park East", "Bengaluru 560001"],
-    "phones": ["+91 99000 73744", "+91 99000 73745", "+91 80 41122577"],
+    "address": [
+      "#2, North Park Road",
+      "Kumara Park East",
+      "Bengaluru 560001"
+    ],
+    "phones": [
+      "+91 99000 73744",
+      "+91 99000 73745",
+      "+91 80 41122577"
+    ],
     "fax": "+91 80 41122590",
     "email": "sales@comfortbuilders.in",
     "whatsapp": "919900073744",
-    "startingPriceLakhs": 65,
     "reraNumber": "PRM/KA/RERA/1251/310/PR/180313/001730",
-    "banks": ["SBI", "HDFC", "Axis Bank", "LICHFL"],
+    "banks": [
+      "SBI",
+      "HDFC",
+      "Axis Bank",
+      "LICHFL"
+    ],
     "claims": [
-      { "figure": "60%", "text": "open space" },
-      { "figure": "OC/CC", "text": "in place" },
-      { "figure": "RERA", "text": "compliant" }
+      {
+        "figure": "60%",
+        "text": "open space"
+      },
+      {
+        "figure": "OC/CC",
+        "text": "in place"
+      },
+      {
+        "figure": "RERA",
+        "text": "compliant"
+      }
     ]
   },
   "zones": [
-    { "id": "south", "name": "South Bengaluru" },
-    { "id": "central", "name": "Central Bengaluru" },
-    { "id": "east", "name": "East Bengaluru" },
-    { "id": "north", "name": "North Bengaluru" }
+    {
+      "id": "south",
+      "name": "South Bengaluru"
+    },
+    {
+      "id": "central",
+      "name": "Central Bengaluru"
+    },
+    {
+      "id": "east",
+      "name": "East Bengaluru"
+    },
+    {
+      "id": "north",
+      "name": "North Bengaluru"
+    }
   ],
   "projects": [
     {
@@ -33,10 +66,82 @@
       "residential": true,
       "locality": "Kanakapura Road",
       "zone": "south",
-      "bhk": [2, 3],
-      "units": "2 and 3 BHK apartments",
-      "tower": { "palette": "ochre", "floors": 14, "blocks": 2 },
-      "geo": [12.8856, 77.5712]
+      "bhk": [
+        2,
+        3
+      ],
+      "units": "2 and 3 BHK residences, with duplexes",
+      "tower": {
+        "palette": "ochre",
+        "floors": 14,
+        "blocks": 2
+      },
+      "geo": [
+        12.8856,
+        77.5712
+      ],
+      "address": "Kanakapura Road, Dodda Kallasandra, behind Mantri Arena Mall",
+      "tagline": "Two signature towers around a courtyard of calm.",
+      "blurb": "Comfort Heights gathers two signature towers and 208 elegant residences around a landscaped courtyard with a swimming pool and wooden deck. Walking promenades, a clubhouse and indoor games are all within your own address, and the Doddakallasandra Metro and Forum Mall are just 500 m away.",
+      "stats": [
+        [
+          "Towers",
+          "2"
+        ],
+        [
+          "Residences",
+          "208"
+        ],
+        [
+          "To Metro and Forum Mall",
+          "500 m"
+        ]
+      ],
+      "highlights": [
+        "Two signature towers",
+        "208 elegant residences",
+        "Gracious 2 and 3 BHK homes, crowned by duplex residences",
+        "Spacious walking promenades",
+        "Beautifully landscaped greens",
+        "Swimming pool with a wooden deck, and a clubhouse",
+        "Indoor games",
+        "Just 500 m from Doddakallasandra Metro and Forum Mall"
+      ],
+      "gallery": [
+        {
+          "src": "/img/heights/01-front-elevation.webp",
+          "cap": "Front elevation: the two towers facing the courtyard"
+        },
+        {
+          "src": "/img/heights/02-aerial.webp",
+          "cap": "Aerial view of the two towers"
+        },
+        {
+          "src": "/img/heights/03-street-view.webp",
+          "cap": "The towers from the street"
+        },
+        {
+          "src": "/img/heights/04-courtyard-pool.webp",
+          "cap": "The courtyard with the swimming pool and wooden deck"
+        },
+        {
+          "src": "/img/heights/05-pool.webp",
+          "cap": "The swimming pool"
+        },
+        {
+          "src": "/img/heights/06-corner-view.webp",
+          "cap": "The corner view across the landscaped grounds"
+        },
+        {
+          "src": "/img/heights/07-aerial-blocks.webp",
+          "cap": "Aerial view of the blocks and their surroundings"
+        },
+        {
+          "src": "/img/heights/08-entrance.webp",
+          "cap": "The entrance and the road frontage"
+        }
+      ],
+      "coverIndex": 5
     },
     {
       "slug": "comfort-vimalaprabha",
@@ -46,11 +151,46 @@
       "residential": true,
       "locality": "Kumara Park East",
       "zone": "central",
-      "bhk": [3, 4],
-      "units": "3 and 4 BHK apartments",
+      "bhk": [
+        3,
+        4
+      ],
+      "units": "3.5 and 4.5 BHK luxury residences",
       "meaning": "Vimalaprabha means pure light.",
-      "tower": { "palette": "sand", "floors": 12, "blocks": 2 },
-      "geo": [12.9882, 77.5797]
+      "tower": {
+        "palette": "sand",
+        "floors": 12,
+        "blocks": 2
+      },
+      "geo": [
+        12.9882,
+        77.5797
+      ],
+      "tagline": "A Higher Quality of Living.",
+      "blurb": "Comfort Vimalaprabha, \"pure light\", is a rare address in a prime Kumara Park East location. Exclusive luxury residences of 3.5 and 4.5 BHK are finished with modern amenities, a clubhouse, a gym, and a luxurious rooftop swimming pool with a wooden deck.",
+      "stats": [
+        [
+          "Homes",
+          "3.5 and 4.5 BHK"
+        ],
+        [
+          "Pool",
+          "Rooftop, wooden deck"
+        ],
+        [
+          "Address",
+          "Prime location"
+        ]
+      ],
+      "highlights": [
+        "A prime location, in Kumara Park East",
+        "Exclusive luxury residences",
+        "Generous 3.5 and 4.5 BHK homes",
+        "Luxurious rooftop swimming pool with a wooden deck",
+        "Clubhouse",
+        "Gym",
+        "Modern amenities throughout"
+      ]
     },
     {
       "slug": "residential-jp-nagar-9th-phase",
@@ -62,21 +202,22 @@
       "zone": "south",
       "bhk": [],
       "units": "Unit mix to be announced",
-      "tower": { "palette": "ochre", "floors": 10, "blocks": 1 },
-      "geo": [12.8903, 77.5612]
-    },
-    {
-      "slug": "commercial-complex-malleswaram",
-      "name": "Commercial Complex, Malleswaram",
-      "status": "upcoming",
-      "kind": "Commercial complex",
-      "residential": false,
-      "locality": "Malleswaram",
-      "zone": "north",
-      "bhk": [],
-      "units": "Commercial spaces",
-      "tower": { "palette": "slate", "floors": 8, "blocks": 1 },
-      "geo": [13.0035, 77.5646]
+      "tower": {
+        "palette": "ochre",
+        "floors": 10,
+        "blocks": 1
+      },
+      "geo": [
+        12.8903,
+        77.5612
+      ],
+      "tagline": "A new Comfort address, taking shape.",
+      "blurb": "A new Comfort residential address is being planned in J P Nagar 9th Phase. Leave your number and be the first to know when the details are ready.",
+      "highlights": [
+        "A new residential address in J P Nagar 9th Phase",
+        "Planned by Comfort Builders & Developers",
+        "Be the first to know: register your interest"
+      ]
     },
     {
       "slug": "comfort-arizona",
@@ -86,10 +227,27 @@
       "residential": true,
       "locality": "JP Nagar",
       "zone": "south",
-      "bhk": [2, 3],
+      "bhk": [
+        2,
+        3
+      ],
       "units": "2 and 3 BHK apartments",
-      "tower": { "palette": "ochre", "floors": 9, "blocks": 1 },
-      "geo": [12.9063, 77.5857]
+      "tower": {
+        "palette": "ochre",
+        "floors": 9,
+        "blocks": 1
+      },
+      "geo": [
+        12.9063,
+        77.5857
+      ],
+      "tagline": "Residences in the heart of J P Nagar.",
+      "blurb": "Comfort Arizona offers refined 2 and 3 BHK residences in J P Nagar, one of South Bengaluru's most sought-after neighbourhoods. A completed Comfort Builders address.",
+      "highlights": [
+        "J P Nagar, Bengaluru",
+        "2 and 3 BHK apartments",
+        "A completed Comfort Builders project"
+      ]
     },
     {
       "slug": "comfort-vishwasta",
@@ -99,11 +257,28 @@
       "residential": true,
       "locality": "Indiranagar",
       "zone": "east",
-      "bhk": [3, 4],
+      "bhk": [
+        3,
+        4
+      ],
       "units": "3 and 4 BHK apartments",
       "meaning": "Vishwasta means trusted.",
-      "tower": { "palette": "sand", "floors": 11, "blocks": 1 },
-      "geo": [12.9784, 77.6408]
+      "tower": {
+        "palette": "sand",
+        "floors": 11,
+        "blocks": 1
+      },
+      "geo": [
+        12.9784,
+        77.6408
+      ],
+      "tagline": "Luxury, in the heart of Indiranagar.",
+      "blurb": "Comfort Vishwasta, \"the trusted\", brings luxury 3 and 4 BHK residences to Indiranagar, one of Bengaluru's most coveted addresses. A completed Comfort Builders project.",
+      "highlights": [
+        "Indiranagar, Bengaluru",
+        "Luxury 3 and 4 BHK apartments",
+        "A completed Comfort Builders project"
+      ]
     },
     {
       "slug": "comfort-greens",
@@ -113,10 +288,27 @@
       "residential": true,
       "locality": "JP Nagar",
       "zone": "south",
-      "bhk": [2, 3],
+      "bhk": [
+        2,
+        3
+      ],
       "units": "2 and 3 BHK apartments",
-      "tower": { "palette": "olive", "floors": 9, "blocks": 1 },
-      "geo": [12.9097, 77.5921]
+      "tower": {
+        "palette": "olive",
+        "floors": 9,
+        "blocks": 1
+      },
+      "geo": [
+        12.9097,
+        77.5921
+      ],
+      "tagline": "Luxury living in J P Nagar.",
+      "blurb": "Comfort Greens presents luxury 2 and 3 BHK apartments in J P Nagar, designed for gracious everyday living. A completed Comfort Builders project.",
+      "highlights": [
+        "J P Nagar, Bengaluru",
+        "Luxury 2 and 3 BHK apartments",
+        "A completed Comfort Builders project"
+      ]
     },
     {
       "slug": "comfort-enclave",
@@ -126,10 +318,27 @@
       "residential": true,
       "locality": "Ganganagar",
       "zone": "north",
-      "bhk": [3],
-      "units": "3 BHK apartments",
-      "tower": { "palette": "ochre", "floors": 8, "blocks": 1 },
-      "geo": [13.0225, 77.597]
+      "bhk": [
+        2,
+        3
+      ],
+      "units": "2 and 3 BHK apartments",
+      "tower": {
+        "palette": "ochre",
+        "floors": 8,
+        "blocks": 1
+      },
+      "geo": [
+        13.0225,
+        77.597
+      ],
+      "tagline": "A refined enclave in Ganganagar.",
+      "blurb": "Comfort Enclave offers thoughtfully planned 2 and 3 BHK residences in Ganganagar, North Bengaluru. A completed Comfort Builders project.",
+      "highlights": [
+        "Ganganagar, Bengaluru",
+        "2 and 3 BHK apartments",
+        "A completed Comfort Builders project"
+      ]
     },
     {
       "slug": "comfort-manor",
@@ -139,10 +348,27 @@
       "residential": true,
       "locality": "Kumara Krupa Road",
       "zone": "central",
-      "bhk": [2, 3],
-      "units": "2 and 3 BHK apartments",
-      "tower": { "palette": "sand", "floors": 8, "blocks": 1 },
-      "geo": [12.9847, 77.589]
+      "bhk": [
+        3,
+        4
+      ],
+      "units": "3 and 4 BHK apartments",
+      "tower": {
+        "palette": "sand",
+        "floors": 8,
+        "blocks": 1
+      },
+      "geo": [
+        12.9847,
+        77.589
+      ],
+      "tagline": "Spacious residences on Kumara Krupa Road.",
+      "blurb": "Comfort Manor presents spacious 3 and 4 BHK residences on Kumara Krupa Road, in the heart of the city. A completed Comfort Builders project.",
+      "highlights": [
+        "Kumara Krupa Road, Bengaluru",
+        "3 and 4 BHK apartments",
+        "A completed Comfort Builders project"
+      ]
     },
     {
       "slug": "kaushal-emerald",
@@ -150,25 +376,53 @@
       "status": "completed",
       "kind": "Commercial complex",
       "residential": false,
-      "locality": "Kumara Park Road",
+      "locality": "Kumara Park East",
       "zone": "central",
       "bhk": [],
       "units": "Commercial spaces",
-      "tower": { "palette": "slate", "floors": 7, "blocks": 1 },
-      "geo": [12.9902, 77.5827]
+      "tower": {
+        "palette": "slate",
+        "floors": 7,
+        "blocks": 1
+      },
+      "geo": [
+        12.9902,
+        77.5827
+      ],
+      "tagline": "A commercial address that commands attention.",
+      "blurb": "Kaushal Emerald is a commercial complex on Kumara Park East, set in one of central Bengaluru's established business neighbourhoods. A completed Comfort Builders project.",
+      "highlights": [
+        "Kumara Park East, Bengaluru",
+        "A commercial complex",
+        "A completed Comfort Builders project"
+      ]
     },
     {
-      "slug": "commercial-complex-malleswaram-completed",
-      "name": "Commercial Complex, Malleswaram",
+      "slug": "comfort-complex",
+      "name": "Comfort Complex",
       "status": "completed",
       "kind": "Commercial complex",
       "residential": false,
-      "locality": "Malleswaram",
-      "zone": "north",
+      "locality": "Shankarapuram",
+      "zone": "central",
       "bhk": [],
       "units": "Commercial spaces",
-      "tower": { "palette": "slate", "floors": 7, "blocks": 1 },
-      "geo": [13.0054, 77.5687]
+      "tower": {
+        "palette": "slate",
+        "floors": 7,
+        "blocks": 1
+      },
+      "geo": [
+        12.9528,
+        77.572
+      ],
+      "tagline": "A commercial address in Shankarapuram.",
+      "blurb": "Comfort Complex is a commercial complex in Shankarapuram, Bengaluru. A completed Comfort Builders project.",
+      "highlights": [
+        "Shankarapuram, Bengaluru",
+        "A commercial complex",
+        "A completed Comfort Builders project"
+      ]
     }
   ]
 }
