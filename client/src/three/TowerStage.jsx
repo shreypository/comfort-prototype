@@ -43,7 +43,7 @@ function configureSky(sky) {
   return sky;
 }
 
-function Rig({ state, orbit, quality, scenic, bgDay, bgNight }) {
+function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
   const { camera, scene, gl } = useThree();
   const sun = useRef();
   const moon = useRef();
@@ -68,12 +68,12 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight }) {
   const sunVec = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
-    if (!scenic) scene.background = bg;
+    if (!scenic) scene.background = transparent ? null : bg;
     return () => {
       env.rt?.dispose();
       env.pmrem.dispose();
     };
-  }, [env, scenic, scene, bg]);
+  }, [env, scenic, scene, bg, transparent]);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -164,7 +164,7 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight }) {
       <directionalLight ref={moon} position={[-60, 80, 40]} color="#8fa6ff" />
       <EffectComposer multisampling={0}>
         {quality === 'low' ? <SMAA /> : <N8AO aoRadius={3.2} distanceFalloff={1.2} intensity={2.4} quality="medium" color="#0a0f1c" />}
-        <Bloom ref={bloom} mipmapBlur luminanceThreshold={0.97} luminanceSmoothing={0.2} intensity={0.1} radius={0.7} />
+        <Bloom ref={bloom} mipmapBlur levels={transparent ? 4 : 8} luminanceThreshold={0.97} luminanceSmoothing={0.2} intensity={0.1} radius={transparent ? 0.45 : 0.7} />
         {scenic ? <Vignette eskil={false} offset={0.3} darkness={0.42} /> : <></>}
         {scenic ? <ToneMapping mode={ToneMappingMode.ACES_FILMIC} /> : <></>}
         <SMAA />
@@ -193,6 +193,7 @@ export default function TowerStage({
   scenic = false,
   bgDay = '#f3f3f0',
   bgNight = '#090d1c',
+  transparent = false,
   className = '',
   still = false,
 }) {
@@ -228,10 +229,10 @@ export default function TowerStage({
           dpr={mobile ? [1, 1.25] : [1, 1.6]}
           frameloop={visible ? 'always' : 'never'}
           camera={{ fov: 26, near: 1, far: 2400, position: [0, 20, 128] }}
-          gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
+          gl={{ antialias: false, powerPreference: 'high-performance', alpha: transparent }}
         >
           <Suspense fallback={null}>
-            <Rig state={state} orbit={orbit} quality={mobile ? 'low' : 'high'} scenic={scenic} bgDay={bgDay} bgNight={bgNight} />
+            <Rig state={state} orbit={orbit} quality={mobile ? 'low' : 'high'} scenic={scenic} bgDay={bgDay} bgNight={bgNight} transparent={transparent} />
             {scenic ? (
               <TowerModel state={state} palette={palette} floors={floors} blocks={blocks} scenic />
             ) : (

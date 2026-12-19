@@ -25,6 +25,12 @@ const STEPS = [
   { t: 'Keys, and the Housewarming', d: 'You receive your keys, and we hand over the home we promised.' },
 ];
 
+const STEP_ICONS = [
+  <svg key="a" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M9.5 14.5l2 2 3.5-4" /></svg>,
+  <svg key="b" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="5" /><path d="M9 13.5 8 21l4-2 4 2-1-7.5" /></svg>,
+  <svg key="c" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9" /><path d="M16 7l3 3" /><path d="M14 9l2 2" /></svg>,
+];
+
 const SERVICES = [
   { n: '01', t: 'Property development', to: '/projects', slug: 'comfort-heights', items: ['Apartments', 'Villas', 'Commercial complexes', 'In and around Bengaluru'] },
   { n: '02', t: 'Construction and quality', to: '/about', slug: 'comfort-vimalaprabha', items: ['Planning and design', 'Construction', 'Quality of workmanship', 'Attention to detail'] },
@@ -75,10 +81,25 @@ function Story({ open }) {
       root.style.backgroundColor = hex;
     };
     document.body.classList.add('hero-on');
+    const bgNight = root.querySelector('.story__bgl--night');
+    // The 3D canvas covers the whole width so nothing is clipped at its edge. The camera is widened and slid so the building
+    // stays exactly in the free area to the right of the words (a hidden marker, .story__area, says where that area starts).
+    const area = root.querySelector('.story__area');
+    const fit = () => {
+      const W = root.clientWidth || 1;
+      const l = window.matchMedia('(min-width: 901px)').matches ? area.getBoundingClientRect().left - root.getBoundingClientRect().left : 0;
+      stage.span = (86 * W) / Math.max(1, W - l);
+      stage.pan = stage.s_pan = l / W;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(root);
     const prog = { b: 0, d: 0 };
     const apply = () => {
       stage.build = prog.b;
       stage.dusk = prog.d;
+      if (bgNight) bgNight.style.opacity = prog.d.toFixed(3);
+      root.style.setProperty('--dusk', prog.d.toFixed(3));
       root.classList.toggle('is-night', prog.d > 0.55);
       document.body.classList.toggle('story-night', prog.d > 0.55);
     };
@@ -91,6 +112,7 @@ function Story({ open }) {
       const figs = root.querySelector('[data-step="figures"]');
       const cards = Array.from(stack.querySelectorAll('.card'));
       gsap.set([story, stack, figs], { autoAlpha: 0 });
+      gsap.set(root, { '--sdy': '0px' });
       const step = () =>
         gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: apply, onComplete: () => gate.current?.stepDone(), onReverseComplete: () => gate.current?.stepUndone() });
 
@@ -120,7 +142,8 @@ function Story({ open }) {
       t1.fromTo(tiles, { x: 0, y: 0, rotation: 0, scale: 1 }, { x: (i) => fly(i).x, y: (i) => fly(i).y, rotation: (i) => fly(i).rotation, scale: (i) => fly(i).scale, duration: 1.7, ease: 'power2.in', stagger: { amount: 0.55, from: 'center', grid: [rowsN, cols] } }, 0.25);
       t1.fromTo(tiles, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.9, ease: 'power1.in', stagger: { amount: 0.55, from: 'center', grid: [rowsN, cols] } }, 0.85);
       t1.to(sky, { autoAlpha: 0, duration: 1.2, ease: 'power1.inOut' }, 0.5);
-      t1.to(root.querySelector('.hero__navveil'), { autoAlpha: 0, duration: 0.4 }, 0.1);
+      // on desktop the strip under the nav stays for the whole story; on a phone it goes with the picture
+      if (!window.matchMedia('(min-width: 901px)').matches) t1.to(root.querySelectorAll('.hero__navveil'), { autoAlpha: 0, duration: 0.4 }, 0.1);
       t1.to(prog, { b: 1, duration: 8.8, ease: 'sine.inOut' }, 1.0);
       t1.fromTo(story, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.6);
       t1.to({}, { duration: 0.01 }, 9.8);
@@ -136,6 +159,7 @@ function Story({ open }) {
       const t3 = step();
       t3.to(stack, { y: -80, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 0);
       t3.to(prog, { d: 1, duration: 4.2, ease: 'sine.inOut' }, 0.3);
+      t3.to(root, { '--sdy': '84px', duration: 1.2, ease: 'power2.inOut' }, 0.2);
       t3.fromTo(figs, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.2);
       t3.call(() => !t3.reversed() && playFigures(), null, 2.0);
       t3.to({}, { duration: 0.01 }, 4.8);
@@ -177,6 +201,10 @@ function Story({ open }) {
       tl.to(cue, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out' }, 3.0);
       tl.to(glow, { autoAlpha: 0.35, duration: 1.2 }, 1.8);
       intro.current = { tl, pulse };
+      // the story backgrounds load after the opening picture has shown, so they never compete with it
+      const showBg = () => root.classList.add('bg-ready');
+      tl.eventCallback('onComplete', () => { showBg(); !t1.isActive() && t1.progress() === 0 && pulse.play(); });
+      setTimeout(showBg, 6000);
 
       // start once the sharp picture is ready to show (or after 3.5 s whatever happens), so it never pops in half drawn
       const url = (getComputedStyle(pic).backgroundImage.match(/url\(["']?(.*?)["']?\)/) || [])[1];
@@ -199,6 +227,7 @@ function Story({ open }) {
       playFigures();
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.classList.add('bg-ready');
       finalize.current();
       stage.s_build = 1;
       stage.s_dusk = 1;
@@ -209,6 +238,7 @@ function Story({ open }) {
       window.__story = (i, sec = 0) => {
         intro.current?.tl.progress(1, true);
         intro.current?.pulse.kill();
+        root.classList.add('bg-ready');
         document.body.classList.toggle('hero-on', i === 0);
         steps.current.forEach((t, k) => (k < i ? t.progress(1, true) : t.pause(0)));
         steps.current[i]?.time(sec, true);
@@ -217,6 +247,7 @@ function Story({ open }) {
     }
     return () => {
       stage.onBg = null;
+      ro.disconnect();
       document.body.classList.remove('story-night', 'hero-on');
       ctx.revert();
       steps.current = [];
@@ -253,8 +284,14 @@ function Story({ open }) {
 
   return (
     <section ref={section} className="story" style={{ backgroundColor: '#f3f3f0' }}>
+      <div className="story__bg" aria-hidden="true">
+        <div className="story__bgl story__bgl--day" />
+        <div className="story__bgl story__bgl--night" />
+      </div>
+
+      <div className="story__area" aria-hidden="true" />
       <div className="story__stage">
-        <TowerStage state={stage} palette="ochre" floors={14} blocks={2} className="story__canvas" label="The Comfort Builders apartment blocks being built, then lit for the evening" />
+        <TowerStage state={stage} palette="ochre" floors={14} blocks={2} transparent className="story__canvas" label="The Comfort Builders apartment blocks being built, then lit for the evening" />
       </div>
 
       <div className="hero__vis" role="img" aria-label="Comfort Vimalaprabha and Comfort Heights at sunrise, an illustrative render">
@@ -272,6 +309,7 @@ function Story({ open }) {
           </div>
         </div>
         <div className="hero__navveil" />
+        <div className="hero__navveil hero__navveil--night" />
       </div>
 
       <div className="story__blocks">
@@ -300,9 +338,12 @@ function Story({ open }) {
           <div className="sblock__in stack">
             {STEPS.map((s, i) => (
               <div key={s.t} className="card step">
-                <p className="step__no"><span>{String(i + 1).padStart(2, '0')}</span> / {String(STEPS.length).padStart(2, '0')}</p>
-                <h2 className="h2">{s.t}</h2>
-                <p>{s.d}{s.more ? ` ${s.more}` : ''}</p>
+                <div className="step__txt">
+                  <p className="step__no"><span>{String(i + 1).padStart(2, '0')}</span> / {String(STEPS.length).padStart(2, '0')}</p>
+                  <h2 className="h2">{s.t}</h2>
+                  <p className="step__d">{s.d}{s.more ? ` ${s.more}` : ''}</p>
+                </div>
+                <span className="step__ico" aria-hidden="true">{STEP_ICONS[i]}</span>
               </div>
             ))}
           </div>
@@ -310,8 +351,10 @@ function Story({ open }) {
 
         <div data-step="figures" className="sblock sblock--left sblock--end">
           <div className="sblock__in card">
-            <Eyebrow>Lit from the inside</Eyebrow>
-            <h2 className="h2"><Count manual value={String(yearsSince())} /> Years in <em>One City.</em></h2>
+            <div className="figs__head">
+              <Eyebrow>Lit from the inside</Eyebrow>
+              <h2 className="h2"><Count manual value={String(yearsSince())} /> Years in <em>One City.</em></h2>
+            </div>
             <dl className="bignums">
               <div><dt>Building since</dt><dd><Count manual value={String(company.since)} /></dd></div>
               <div><dt>Happy customers</dt><dd><Count manual value={HAPPY_CUSTOMERS} delay={0.15} /></dd></div>

@@ -105,7 +105,7 @@ export function useScrollGate(ref, { steps, onStep, onBack, onSkip }) {
       if (e.cancelable) e.preventDefault();
       e.stopImmediatePropagation?.();
     };
-    const blocked = () => document.body.classList.contains('no-scroll');
+    const blocked = () => document.body.classList.contains('no-scroll') || document.body.classList.contains('modal-open');
     // is this gesture the story's? (while a step plays, every gesture is; otherwise only the ones that start a step)
     const mine = (d) => playing || (d > 0 ? !finished() && (next > 0 || atTop()) : next > 0 && atTop());
 

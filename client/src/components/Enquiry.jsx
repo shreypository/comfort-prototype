@@ -6,7 +6,8 @@ import { Btn, Field } from './Ui.jsx';
 const Ctx = createContext({ open: () => {} });
 export const useEnquiry = () => useContext(Ctx);
 
-export function EnquiryForm({ project = '', bhk = '', source = 'site', onDone, compact = false }) {
+export function EnquiryForm({ project = '', bhk = '', source = 'site', onDone, onClose, compact = false }) {
+  const id = (k) => `${source.replace(/[^a-z0-9]/gi, '')}-${k}`;
   const [values, setValues] = useState({ name: '', phone: '', email: '', project, bhk: bhk ? String(bhk) : '', message: '', website: '' });
   const [errors, setErrors] = useState({});
   const [state, setState] = useState({ status: 'idle', message: '' });
@@ -48,32 +49,39 @@ export function EnquiryForm({ project = '', bhk = '', source = 'site', onDone, c
       <div className="form-done" role="status">
         <p className="form-done__title">Thank you, {values.name.split(' ')[0]}.</p>
         <p>{state.message} For anything urgent, call +91 99000 73744.</p>
+        {onClose && <Btn variant="dark" onClick={onClose}>Close</Btn>}
       </div>
     );
   }
 
+  const nameField = (
+    <Field label="Your name" name={id('name')} error={errors.name}>
+      <input id={id('name')} name="name" autoComplete="name" enterKeyHint="next" value={values.name} onChange={set('name')} aria-invalid={!!errors.name} required />
+    </Field>
+  );
+  const phoneField = (
+    <Field label="Phone" name={id('phone')} error={errors.phone} hint="We call you, we do not share your number.">
+      <input id={id('phone')} name="phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" value={values.phone} onChange={set('phone')} aria-invalid={!!errors.phone} required />
+    </Field>
+  );
+
   return (
     <form className={`form ${compact ? 'form--compact' : ''}`} onSubmit={submit} noValidate>
-      <Field label="Your name" name="name" error={errors.name}>
-        <input id="name" name="name" autoComplete="name" value={values.name} onChange={set('name')} aria-invalid={!!errors.name} required />
-      </Field>
-      <Field label="Phone" name="phone" error={errors.phone} hint="We call you, we do not share your number.">
-        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set('phone')} aria-invalid={!!errors.phone} required />
-      </Field>
-      <Field label="Email (optional)" name="email" error={errors.email}>
-        <input id="email" name="email" type="email" autoComplete="email" value={values.email} onChange={set('email')} aria-invalid={!!errors.email} />
+      {compact ? <div className="form__row form__row--pair">{nameField}{phoneField}</div> : <>{nameField}{phoneField}</>}
+      <Field label="Email (optional)" name={id('email')} error={errors.email}>
+        <input id={id('email')} name="email" type="email" autoComplete="email" enterKeyHint="next" value={values.email} onChange={set('email')} aria-invalid={!!errors.email} />
       </Field>
       <div className="form__row">
-        <Field label="Project" name="project">
-          <select id="project" name="project" value={values.project} onChange={set('project')}>
+        <Field label="Project" name={id('project')}>
+          <select id={id('project')} name="project" value={values.project} onChange={set('project')}>
             <option value="">Not sure yet</option>
             {catalogue.projects.filter((p) => p.status !== 'completed').map((p) => (
               <option key={p.slug} value={p.slug}>{p.name}</option>
             ))}
           </select>
         </Field>
-        <Field label="Home size" name="bhk">
-          <select id="bhk" name="bhk" value={values.bhk} onChange={set('bhk')}>
+        <Field label="Home size" name={id('bhk')}>
+          <select id={id('bhk')} name="bhk" value={values.bhk} onChange={set('bhk')}>
             <option value="">Any</option>
             <option value="2">2 BHK</option>
             <option value="3">3 BHK</option>
@@ -82,8 +90,8 @@ export function EnquiryForm({ project = '', bhk = '', source = 'site', onDone, c
         </Field>
       </div>
       {!compact && (
-        <Field label="Message (optional)" name="message">
-          <textarea id="message" name="message" rows={3} value={values.message} onChange={set('message')} />
+        <Field label="Message (optional)" name={id('message')}>
+          <textarea id={id('message')} name="message" rows={3} value={values.message} onChange={set('message')} />
         </Field>
       )}
       <div className="hp" aria-hidden="true">
@@ -93,9 +101,11 @@ export function EnquiryForm({ project = '', bhk = '', source = 'site', onDone, c
         </label>
       </div>
       {state.status === 'error' && <p className="form__error" role="alert">{state.message}</p>}
-      <Btn variant="primary" type="submit" disabled={state.status === 'sending'} onClick={undefined}>
-        {state.status === 'sending' ? 'Sending' : 'Request a call back'}
-      </Btn>
+      <div className="form__submit">
+        <Btn variant={compact ? 'dark' : 'primary'} type="submit" disabled={state.status === 'sending'} onClick={undefined}>
+          {state.status === 'sending' ? 'Sending' : 'Request a call back'}
+        </Btn>
+      </div>
     </form>
   );
 }
@@ -197,10 +207,37 @@ export function EnquiryProvider({ children }) {
   const [ctx, setCtx] = useState({ project: '', bhk: '' });
   const [key, setKey] = useState(0);
 
+  // while it is open the page behind is locked, and wheel and touch scrolling stay inside the dialog
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return undefined;
+    const unlock = () => {
+      document.documentElement.classList.remove('modal-open');
+      document.body.classList.remove('modal-open');
+    };
+    const keep = (e) => e.stopPropagation();
+    d.addEventListener('close', unlock);
+    d.addEventListener('wheel', keep, { passive: true });
+    d.addEventListener('touchmove', keep, { passive: true });
+    return () => {
+      d.removeEventListener('close', unlock);
+      d.removeEventListener('wheel', keep);
+      d.removeEventListener('touchmove', keep);
+      unlock();
+    };
+  }, []);
+
   const open = useCallback((opts = {}) => {
     setCtx({ project: opts.project || '', bhk: opts.bhk || '' });
     setKey((k) => k + 1);
-    dialog.current?.showModal();
+    const d = dialog.current;
+    if (!d || d.open) return;
+    document.documentElement.classList.add('modal-open');
+    document.body.classList.add('modal-open');
+    d.showModal();
+    d.querySelector('.dialog__body')?.scrollTo(0, 0);
+    // on a computer the cursor goes straight to the first field; on a phone the keyboard stays down until you tap
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) requestAnimationFrame(() => d.querySelector('input')?.focus({ preventScroll: true }));
   }, []);
   const close = () => dialog.current?.close();
   const value = useMemo(() => ({ open }), [open]);
@@ -211,18 +248,19 @@ export function EnquiryProvider({ children }) {
       <dialog
         ref={dialog}
         className="dialog"
+        data-lenis-prevent
         aria-labelledby="dlg-title"
         onClick={(e) => e.target === dialog.current && close()}
       >
-        <div className="dialog__inner">
-          <div className="dialog__head">
-            <h2 id="dlg-title" className="dialog__title">Book a Site Visit</h2>
-            <button className="dialog__close" onClick={close} aria-label="Close">
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17" stroke="currentColor" strokeWidth="2" fill="none" /></svg>
-            </button>
-          </div>
+        <div className="dialog__head">
+          <h2 id="dlg-title" className="dialog__title">Book a Site Visit</h2>
+          <button className="dialog__close" onClick={close} aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17" stroke="currentColor" strokeWidth="2" fill="none" /></svg>
+          </button>
+        </div>
+        <div className="dialog__body" data-lenis-prevent>
           <p className="dialog__sub">Leave your number. We call you back, usually within the working day.</p>
-          <EnquiryForm key={key} project={ctx.project} bhk={ctx.bhk} source="dialog" compact />
+          <EnquiryForm key={key} project={ctx.project} bhk={ctx.bhk} source="dialog" onClose={close} compact />
         </div>
       </dialog>
     </Ctx.Provider>
