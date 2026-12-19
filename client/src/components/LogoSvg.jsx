@@ -14,10 +14,10 @@ export function LogoSvg({ tone = 'light', mark = false, className = '', style, t
   const vb = mark ? `${RB.x0 - 6} ${RB.y0 - 6} ${RB.x1 - RB.x0 + 12} ${RB.y1 - RB.y0 + 12}` : `${B.x0} ${B.y0} ${BW} ${BH}`;
   return (
     <svg className={className} style={style} viewBox={vb} role="img" aria-label={title} focusable="false">
-      {L.rays.map((d, i) => <path key={i} d={d} fill={L.colors.gold} />)}
+      {L.rays.map((d, i) => <path key={i} className="ray" d={d} fill={L.colors.gold} />)}
       {!mark && (
         <g transform={`scale(${TS})`}>
-          {L.text.map((d, i) => <path key={i} d={d} fill={teal} fillRule="evenodd" />)}
+          {L.text.map((d, i) => <path key={i} className="ltr" d={d} fill={teal} fillRule="evenodd" />)}
         </g>
       )}
     </svg>

@@ -1604,3 +1604,34 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
 }
 
 @media (max-aspect-ratio: 99/100) { .hero__media { left: -1.5%; right: -1.5%; } }
+
+
+/* =====================================================================
+   PHONE OPENING, FULL SCREEN. On a phone the whole screen is one picture (no separate sky strip). The picture is sized to cover the
+   screen and fixed to the bottom, so the buildings and the road always sit at the bottom and only spare sky is ever cropped.
+   The logo, the line and the sentence are live text on the sky; the picture itself has none.
+   ===================================================================== */
+@media (max-width: 600px) and (max-aspect-ratio: 3/5) {
+  .story {
+    --img: url('/img/hero/phone-887.76796bb4.webp'); --lq: url("data:image/webp;base64,UklGRqgAAABXRUJQVlA4IJwAAAAwBACdASoQACAAPu1iqU2ppaOiMAgBMB2JbACdAGtw5ZcndSfCxT8spuQA/uiqqNajcCgpJDol1FlrV+7JtgXaAPp7T59Ox/IYoLxZqUFtGqV+lWw3gmUJwH/Bq6aMdqr9mcp6w1dBdaVtwUjdtxDU2lIzfOdiZTGFLpRblbgspRYWO8wCmXJc3yXySj27UWpvL9I5GZog/urwAAA=");
+    --ratio: 887 / 1774; --sun: 53% 58%;
+    --mh: calc(max(200vw, 100svh) * 0.46);
+  }
+  .hero__sky { display: none; }
+  .hero__media { left: 50%; right: auto; bottom: 0; width: max(100%, calc(100svh * 0.5)); max-height: none; transform: translateX(-50%); }
+  /* the menu is just three bars on the sky, and there is only the one logo */
+  body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
+  body.hero-on .burger { background: transparent; }
+  body.hero-on .burger i { background: #0f3b32; }
+  .burger { transition: background-color 0.5s var(--ease); }
+  .hero__logo { width: min(15rem, 58vw); filter: none; }
+  .hero__logo .ray { fill: #f0b818; }
+  .hero__logo .ltr { fill: #0f3b32; }
+  .hero__tag { font-size: clamp(1.4rem, 7vw, 1.7rem); color: #0f3b32; }
+  .sblock--hero .hero__lead { font-size: clamp(0.84rem, 3.85vw, 0.98rem); max-width: 42ch; font-weight: 500; color: #0f3b32; }
+  .sblock--hero { padding-top: max(calc(var(--mt) + 10px), calc((100svh - var(--mh) - 195px) / 2 + 20px)); }
+  .sblock--hero .scrollcue { bottom: calc(max(200vw, 100svh) * 0.145); gap: 6px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
+  .sblock--hero .scrollcue::before { display: none; }
+  .sblock--hero .scrollcue i { display: block; order: -1; position: relative; width: 1px; height: 34px; margin-bottom: 14px; background: #fff; }
+  .sblock--hero .scrollcue i::after { content: ''; position: absolute; left: -5px; bottom: -13px; width: 10px; height: 10px; border-right: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: rotate(45deg); }
+}

@@ -31,7 +31,7 @@
       if (location.pathname === '/') {
         document.body ? document.body.classList.add('hero-on') : document.addEventListener('DOMContentLoaded', function () { document.body.classList.add('hero-on'); });
         var w = innerWidth, a = w / innerHeight;
-        var f = a >= 0.995 ? (w > 1200 ? 'wide-2172.5b36cea9' : 'wide-1280.71e449c6') : (w > 600 ? 'tall-1199.95811ff1' : 'tall-800.aca7fd2d');
+        var f = (w <= 600 && a <= 0.6) ? 'phone-887.76796bb4' : a >= 0.995 ? (w > 1200 ? 'wide-2172.5b36cea9' : 'wide-1280.71e449c6') : (w > 600 ? 'tall-1199.95811ff1' : 'tall-800.aca7fd2d');
         var h = document.createElement('link');
         h.rel = 'preload'; h.as = 'image'; h.href = '/img/hero/' + f + '.webp'; h.setAttribute('fetchpriority', 'high');
         document.head.appendChild(h);

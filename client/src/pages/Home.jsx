@@ -74,7 +74,7 @@ function Story({ open }) {
   const steps = useRef([]);
   const intro = useRef(null);
   const [show3d, setShow3d] = useState(false);
-  const grid = useMemo(() => (window.matchMedia('(min-aspect-ratio: 1/1)').matches ? { cols: 10, rows: 4 } : { cols: 4, rows: 5 }), []);
+  const grid = useMemo(() => (window.matchMedia('(min-aspect-ratio: 1/1)').matches ? { cols: 10, rows: 4 } : window.matchMedia('(max-width: 600px) and (max-aspect-ratio: 3/5)').matches ? { cols: 4, rows: 7 } : { cols: 4, rows: 5 }), []);
   const gate = useRef(null);
   const finalize = useRef(() => {});
   const applyNow = useRef(() => {});
