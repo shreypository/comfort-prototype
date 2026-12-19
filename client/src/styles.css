@@ -1453,16 +1453,16 @@ a.ctile:hover .ctile__go, a.ctile:focus-visible .ctile__go { opacity: 1; transfo
    ===================================================================== */
 .story {
   --sun: 56% 69.5%; --ratio: 2172 / 964;
-  --img: url('/img/hero/wide-2172.webp');
+  --img: url('/img/hero/wide-2172.5b36cea9.webp');
   --lq: url("data:image/webp;base64,UklGRsQAAABXRUJQVlA4WAoAAAAQAAAAGwAACwAAQUxQSBEAAAABINK2UT7rHx46jYgkmZa8DgBWUDggjAAAAJAEAJ0BKhwADAA+7WSpTamlpCIwCAEwHYlsAJ0gTEK4dd8vB1TbTp+GBihbAAD+3GTzQLO0spMlEmSEQWVEiybafAQlVzfahE+UJ6rWBgOVpq/+wPSTXo+g6vTFYlJQ1FNi5QMnqUF4FiHHlv7AgA58EuaebZFenW+mkD7tdCIpwEk2yS4HDlDKYcAA");
   --h-ink: #0f3b32; --h-accent: #e8a317; --h-ink2: #1d4a40;
   --mh: min(100svh, 47.05vw);
 }
-@media (max-width: 1200px) { .story { --img: url('/img/hero/wide-1280.webp'); } }
+@media (max-width: 1200px) { .story { --img: url('/img/hero/wide-1280.71e449c6.webp'); } }
 @media (max-aspect-ratio: 99/100) {
-  .story { --sun: 50% 59%; --ratio: 1199 / 1312; --mh: min(100svh, 109.4vw); --img: url('/img/hero/tall-1199.webp'); --lq: url("data:image/webp;base64,UklGRvAAAABXRUJQVlA4WAoAAAAQAAAAEwAAFQAAQUxQSBQAAAABIBIgWeX/G66RSjRGREZVoaa4GVZQOCC2AAAAMAUAnQEqFAAWAD7taKlQKaYjoqgNUTAdiWwAgeEEpZFhbs/1fXhCoIBsvx8B8EHWBwAA/uaQKMwuJTxBA5hzdlJe/yHp6hVTMIG2VXNxsSLCHggCsVD4bEATpzgaCNX/tjlDVQbhgeaziMe2Bxb1Td/YEEZwlByPlbUuD4LTfJSLkob29yypkNcPSODdKf88V5b7Qtk+jTpyYl6ckSrvHma3B6Ml9hIlsV5BIhFYImrVXuRBQAA="); }
+  .story { --sun: 50% 59%; --ratio: 1199 / 1312; --mh: min(100svh, 109.4vw); --img: url('/img/hero/tall-1199.95811ff1.webp'); --lq: url("data:image/webp;base64,UklGRvAAAABXRUJQVlA4WAoAAAAQAAAAEwAAFQAAQUxQSBQAAAABIBIgWeX/G66RSjRGREZVoaa4GVZQOCC2AAAAMAUAnQEqFAAWAD7taKlQKaYjoqgNUTAdiWwAgeEEpZFhbs/1fXhCoIBsvx8B8EHWBwAA/uaQKMwuJTxBA5hzdlJe/yHp6hVTMIG2VXNxsSLCHggCsVD4bEATpzgaCNX/tjlDVQbhgeaziMe2Bxb1Td/YEEZwlByPlbUuD4LTfJSLkob29yypkNcPSODdKf88V5b7Qtk+jTpyYl6ckSrvHma3B6Ml9hIlsV5BIhFYImrVXuRBQAA="); }
 }
-@media (max-aspect-ratio: 99/100) and (max-width: 600px) { .story { --img: url('/img/hero/tall-800.webp'); } }
+@media (max-aspect-ratio: 99/100) and (max-width: 600px) { .story { --img: url('/img/hero/tall-800.aca7fd2d.webp'); } }
 
 .hero__vis { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
 /* white only behind the nav (with the same faint vertical lines), then a pale sky haze that the picture dissolves into */
@@ -1554,7 +1554,7 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
    The night one fades in with the dusk. Desktop: full bleed. Phone: a tall picture whose ground line is set to the
    base of the tower, so the building stands on the road.
    ===================================================================== */
-.story { --bgd: url('/img/bg/day.webp'); --bgn: url('/img/bg/night.webp'); }
+.story { --bgd: url('/img/bg/day.26333eae.webp'); --bgn: url('/img/bg/night.45fe6afc.webp'); }
 .story__bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .story__bgl { position: absolute; inset: 0; background-repeat: no-repeat; background-size: cover; background-position: center bottom; }
 .story__bgl--night { opacity: 0; }
@@ -1562,7 +1562,7 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
 .story.bg-ready .story__bgl--night { background-image: var(--bgn); }
 .hero__navveil--night { opacity: 0; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 14px), linear-gradient(180deg, rgba(9,13,28,1) 0, rgba(9,13,28,1) 58px, rgba(9,13,28,0.86) 78px, rgba(9,13,28,0.6) 96px, rgba(9,13,28,0.34) 114px, rgba(9,13,28,0.12) 134px, rgba(9,13,28,0) 150px); }
 @media (max-width: 900px) {
-  .story { --bgd: url('/img/bg/day-m.webp'); --bgn: url('/img/bg/night-m.webp'); }
+  .story { --bgd: url('/img/bg/day-m.3a4c7417.webp'); --bgn: url('/img/bg/night-m.7b8a9689.webp'); }
   .story__bgl { inset: auto 0 0 0; top: calc(var(--mt) + var(--stageH) - 131.5vw); background-size: 100% auto; background-position: center top; background-color: #383d30; }
   .story__bgl--night { background-color: #171f1a; }
   .story__bgl::after { content: ''; position: absolute; left: 0; right: 0; top: calc(177.7vw - 120px); bottom: 0; background: linear-gradient(180deg, rgba(56, 61, 48, 0), #383d30 120px); }
