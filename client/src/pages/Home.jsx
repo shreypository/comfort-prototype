@@ -4,6 +4,8 @@ import TowerStage, { createStageState } from '../three/TowerStage.jsx';
 import ProjectRail from '../components/ProjectRail.jsx';
 import Localities from '../components/Localities.jsx';
 import { Btn, Eyebrow, Count } from '../components/Ui.jsx';
+import { LogoSvg } from '../components/Logo3D.jsx';
+import LOGO from '../lib/logoShapes.json';
 import { useEnquiry } from '../components/Enquiry.jsx';
 import { catalogue, STATUS_LABEL, yearsSince } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
@@ -52,12 +54,17 @@ export default function Home() {
   );
 }
 
-// The page opens on the words alone. Each scroll plays one step of the story (see above). The camera never moves:
+// One word of the headline, inside a mask so it can rise into view.
+const Word = ({ children, em }) => <span className="hw"><span>{em ? <em>{children}</em> : children}</span></span>;
+
+// The page opens on the picture and a few words. Each scroll plays one step of the story (see above). The camera never moves:
 // the tower is built in the area to the right of the words, so nothing ever covers it.
 function Story({ open }) {
   const section = useRef();
   const stage = useMemo(() => createStageState({ build: 0, dusk: 0, rot: 0.3, zoom: 1.0, lift: 0.12, look: 0.6, pan: 0 }), []);
   const steps = useRef([]);
+  const intro = useRef(null);
+  const grid = useMemo(() => (window.matchMedia('(min-aspect-ratio: 1/1)').matches ? { cols: 12, rows: 5 } : { cols: 5, rows: 5 }), []);
   const gate = useRef(null);
   const finalize = useRef(() => {});
   const applyNow = useRef(() => {});
@@ -67,6 +74,7 @@ function Story({ open }) {
     stage.onBg = (hex) => {
       root.style.backgroundColor = hex;
     };
+    document.body.classList.add('hero-on');
     const prog = { b: 0, d: 0 };
     const apply = () => {
       stage.build = prog.b;
@@ -86,11 +94,35 @@ function Story({ open }) {
       const step = () =>
         gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: apply, onComplete: () => gate.current?.stepDone(), onReverseComplete: () => gate.current?.stepUndone() });
 
-      // scroll 1: the opening words swipe up, then the tower is built while "Our story" waits on the left
+      // scroll 1: the words swipe up, the picture breaks apart and drifts away, and the tower is built while "Our story" waits on the left
       const t1 = step();
+      const tiles = Array.from(root.querySelectorAll('.hero__tile'));
+      const pic = root.querySelector('.hero__pic');
+      const tilesWrap = root.querySelector('.hero__tiles');
+      const sky = root.querySelector('.hero__sky');
+      const glow = root.querySelector('.hero__glow');
+      const cols = grid.cols;
+      const rowsN = grid.rows;
+      // each tile flies outward from the middle of the picture, with a little lift and spin; the numbers are fixed so it plays the same every time
+      const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+      const fly = (i) => {
+        const c = i % cols, r = Math.floor(i / cols);
+        const dx = c - (cols - 1) / 2, dy = r - (rowsN - 1) / 2;
+        const k = 70 + rnd(i, 1) * 110;
+        return { x: dx * k * 0.9 + (rnd(i, 2) - 0.5) * 120, y: dy * k * 0.7 - 120 - rnd(i, 3) * 260, rotation: (rnd(i, 4) - 0.5) * 70, scale: 0.35 + rnd(i, 5) * 0.4 };
+      };
       t1.to(hero, { yPercent: -115, autoAlpha: 0, duration: 0.9, ease: 'power3.in' }, 0);
-      t1.to(prog, { b: 1, duration: 8.8, ease: 'sine.inOut' }, 0.8);
-      t1.fromTo(story, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.0);
+      t1.to(glow, { autoAlpha: 0, duration: 0.3 }, 0.2);
+      // the small logo in the top bar comes back as the big one leaves (it is hidden while the opening picture is up)
+      t1.call(() => document.body.classList.toggle('hero-on', t1.reversed()), null, 0.35);
+      t1.set(pic, { autoAlpha: 0 }, 0.25);
+      t1.set(tilesWrap, { autoAlpha: 1 }, 0.25);
+      t1.fromTo(tiles, { x: 0, y: 0, rotation: 0, scale: 1 }, { x: (i) => fly(i).x, y: (i) => fly(i).y, rotation: (i) => fly(i).rotation, scale: (i) => fly(i).scale, duration: 1.7, ease: 'power2.in', stagger: { amount: 0.55, from: 'center', grid: [rowsN, cols] } }, 0.25);
+      t1.fromTo(tiles, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.9, ease: 'power1.in', stagger: { amount: 0.55, from: 'center', grid: [rowsN, cols] } }, 0.85);
+      t1.to(sky, { autoAlpha: 0, duration: 1.2, ease: 'power1.inOut' }, 0.5);
+      t1.to(root.querySelector('.hero__navveil'), { autoAlpha: 0, duration: 0.4 }, 0.1);
+      t1.to(prog, { b: 1, duration: 8.8, ease: 'sine.inOut' }, 1.0);
+      t1.fromTo(story, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.6);
       t1.to({}, { duration: 0.01 }, 9.8);
 
       // scroll 2: the story card swipes up and the three cards come in one under the other
@@ -109,10 +141,59 @@ function Story({ open }) {
       t3.to({}, { duration: 0.01 }, 4.8);
 
       steps.current = [t1, t2, t3];
+
+      // the opening: a soft blurred copy of the picture fades up at once, then the sharp picture opens outward from the sun, and the words rise into place
+      const lq = root.querySelector('.hero__lq');
+      const words = root.querySelectorAll('.hero__tag .hw > span');
+      const lead = root.querySelector('.hero__lead');
+      const cue = root.querySelector('.scrollcue');
+      const mark = root.querySelector('.hero__tag em');
+      const logoPaths = Array.from(root.querySelectorAll('.hero__logo path'));
+      const rays = logoPaths.slice(0, LOGO.rays.length);
+      const letters = logoPaths.slice(LOGO.rays.length);
+      const sun = getComputedStyle(root).getPropertyValue('--sun').trim() || '55% 59%';
+      const iris = (r) => `circle(${r}% at ${sun})`;
+      gsap.set([sky, lq], { autoAlpha: 0 });
+      gsap.set(pic, { clipPath: iris(0), scale: 1.14, transformOrigin: sun, filter: 'blur(12px) brightness(1.3)' });
+      gsap.set(glow, { autoAlpha: 0 });
+      gsap.set(rays, { autoAlpha: 0, scale: 0.55, svgOrigin: `${LOGO.center[0]} ${LOGO.center[1]}` });
+      gsap.set(letters, { autoAlpha: 0, y: 40 });
+      gsap.set(words, { yPercent: 118, rotation: 5, transformOrigin: '0% 100%' });
+      gsap.set([lead, cue], { autoAlpha: 0, y: 18 });
+      if (mark) mark.style.setProperty('--u', 0);
+      const pulse = gsap.to(glow, { autoAlpha: 0.55, duration: 2.8, ease: 'sine.inOut', repeat: -1, yoyo: true, paused: true });
+      const tl = gsap.timeline({ paused: true, onComplete: () => !t1.isActive() && t1.progress() === 0 && pulse.play() });
+      gsap.to([sky, lq], { autoAlpha: 1, duration: 0.8, ease: 'power1.out' });
+      tl.to(pic, { clipPath: iris(135), duration: 2.2, ease: 'power3.inOut' }, 0.35);
+      tl.to(pic, { scale: 1, duration: 2.8, ease: 'expo.out' }, 0.35);
+      tl.to(pic, { filter: 'blur(0px) brightness(1)', duration: 1.8, ease: 'power2.out', clearProps: 'filter' }, 0.5);
+      tl.to(lq, { autoAlpha: 0, duration: 0.8, ease: 'power1.inOut' }, 1.9);
+      // the logo: the rays sweep out along the arc, then the lettering rises under them
+      tl.to(rays, { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'back.out(1.6)', stagger: { each: 0.03, from: 'start' } }, 0.8);
+      tl.to(letters, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.05 }, 1.5);
+      tl.to(words, { yPercent: 0, rotation: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09 }, 2.1);
+      tl.to(mark, { '--u': 1, duration: 0.9, ease: 'power3.inOut' }, 2.7);
+      tl.to(lead, { autoAlpha: 1, y: 0, duration: 1.0, ease: 'power3.out' }, 2.5);
+      tl.to(cue, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out' }, 3.0);
+      tl.to(glow, { autoAlpha: 0.35, duration: 1.2 }, 1.8);
+      intro.current = { tl, pulse };
+
+      // start once the sharp picture is ready to show (or after 3.5 s whatever happens), so it never pops in half drawn
+      const url = (getComputedStyle(pic).backgroundImage.match(/url\(["']?(.*?)["']?\)/) || [])[1];
+      let go = () => { go = () => {}; tl.play(); };
+      if (url) {
+        const im = new Image();
+        im.src = url;
+        (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => go());
+        setTimeout(() => go(), 3500);
+      } else go();
     }, section);
 
     // arrived part-way down, or reduced motion: show the finished story at once
     finalize.current = () => {
+      intro.current?.tl.progress(1, true);
+      intro.current?.pulse.kill();
+      document.body.classList.remove('hero-on');
       steps.current.forEach((t) => t.progress(1, true));
       apply();
       playFigures();
@@ -126,6 +207,9 @@ function Story({ open }) {
     if (import.meta.env.DEV) {
       // development only: __story(step, seconds) shows step 0, 1 or 2 at a moment in its time, everything before it finished
       window.__story = (i, sec = 0) => {
+        intro.current?.tl.progress(1, true);
+        intro.current?.pulse.kill();
+        document.body.classList.toggle('hero-on', i === 0);
         steps.current.forEach((t, k) => (k < i ? t.progress(1, true) : t.pause(0)));
         steps.current[i]?.time(sec, true);
         apply();
@@ -133,7 +217,7 @@ function Story({ open }) {
     }
     return () => {
       stage.onBg = null;
-      document.body.classList.remove('story-night');
+      document.body.classList.remove('story-night', 'hero-on');
       ctx.revert();
       steps.current = [];
     };
@@ -148,7 +232,13 @@ function Story({ open }) {
         gate.current?.stepDone();
         gate.current?.stepDone();
       } else if (resume) steps.current[i]?.timeScale(1).play();
-      else steps.current[i]?.timeScale(1).play(0);
+      else {
+        if (i === 0) {
+          intro.current?.tl.progress(1, true);
+          intro.current?.pulse.kill();
+        }
+        steps.current[i]?.timeScale(1).play(0);
+      }
     },
     // a scroll up plays the last step backwards at the same speed; a scroll the other way mid-step turns it round on the spot
     onBack: (i) => {
@@ -167,18 +257,31 @@ function Story({ open }) {
         <TowerStage state={stage} palette="ochre" floors={14} blocks={2} className="story__canvas" label="The Comfort Builders apartment blocks being built, then lit for the evening" />
       </div>
 
+      <div className="hero__vis" role="img" aria-label="Comfort Vimalaprabha and Comfort Heights at sunrise, an illustrative render">
+        <div className="hero__sky" />
+        <div className="hero__media">
+          <div className="hero__lqwrap"><div className="hero__lq" /></div>
+          <div className="hero__pic" />
+          <div className="hero__glow" />
+          <div className="hero__tiles" style={{ '--cols': grid.cols, '--rows': grid.rows }}>
+            {Array.from({ length: grid.cols * grid.rows }, (_, i) => {
+              const c = i % grid.cols;
+              const r = Math.floor(i / grid.cols);
+              return <i key={i} className="hero__tile" style={{ backgroundPosition: `${(c / (grid.cols - 1)) * 100}% ${(r / (grid.rows - 1)) * 100}%` }} />;
+            })}
+          </div>
+        </div>
+        <div className="hero__navveil" />
+      </div>
+
       <div className="story__blocks">
-        <div className="sblock sblock--hero stripes">
+        <div className="sblock sblock--hero">
           <div className="sblock__in">
-            <Eyebrow>Bengaluru &middot; since 1990</Eyebrow>
-            <h1 className="h1">Building Bengaluru&rsquo;s <em>Homes</em> Since 1990.</h1>
-            <p className="lead">
-              Comfort Builders &amp; Developers plans, builds and hands over apartments and commercial spaces across the city, and many of our buyers come to us by referral.
+            <h1 className="hero__logo"><LogoSvg title="Comfort Builders & Developers" /></h1>
+            <p className="hero__tag">
+              <Word>Building</Word> <Word>Bengaluru&rsquo;s</Word> <Word em>Homes</Word> <Word>Since</Word> <Word>1990.</Word>
             </p>
-            <div className="hero__actions">
-              <Btn variant="dark" onClick={() => open()}>Book a site visit</Btn>
-              <Btn to="/projects">See projects</Btn>
-            </div>
+            <p className="lead hero__lead">We plan, build and hand over apartments and commercial spaces across Bengaluru.</p>
           </div>
           <p className="scrollcue" aria-hidden="true"><span>Scroll once to start building</span><i /></p>
         </div>

@@ -1419,3 +1419,75 @@ a.ctile:hover .ctile__go, a.ctile:focus-visible .ctile__go { opacity: 1; transfo
 .menu:not([hidden]) { animation: menuReveal 0.7s var(--ease-out) both; }
 @keyframes menuReveal { from { clip-path: circle(0px at var(--ox, 90%) var(--oy, 92%)); } to { clip-path: circle(160vmax at var(--ox, 90%) var(--oy, 92%)); } }
 @media (prefers-reduced-motion: reduce) { .menu:not([hidden]) { animation: none; } }
+
+
+/* =====================================================================
+   THE OPENING PICTURE. A wide picture on desktop and a tall one on phones, fixed to the bottom of the first screen.
+   The top of each picture is softened into the page (a progressive blur and fade baked into the image), so it dissolves
+   into the striped off-white above it. On the first scroll the picture breaks into tiles (see Home.jsx) and drifts away.
+   Everything that moves is transform or opacity.
+   ===================================================================== */
+.story {
+  --sun: 56% 69.5%; --ratio: 2172 / 964;
+  --img: url('/img/hero/wide-2172.webp');
+  --lq: url("data:image/webp;base64,UklGRsQAAABXRUJQVlA4WAoAAAAQAAAAGwAACwAAQUxQSBEAAAABINK2UT7rHx46jYgkmZa8DgBWUDggjAAAAJAEAJ0BKhwADAA+7WSpTamlpCIwCAEwHYlsAJ0gTEK4dd8vB1TbTp+GBihbAAD+3GTzQLO0spMlEmSEQWVEiybafAQlVzfahE+UJ6rWBgOVpq/+wPSTXo+g6vTFYlJQ1FNi5QMnqUF4FiHHlv7AgA58EuaebZFenW+mkD7tdCIpwEk2yS4HDlDKYcAA");
+  --h-ink: #0f3b32; --h-accent: #e8a317; --h-ink2: #1d4a40;
+  --mh: min(100svh, 47.05vw);
+}
+@media (max-width: 1200px) { .story { --img: url('/img/hero/wide-1280.webp'); } }
+@media (max-aspect-ratio: 99/100) {
+  .story { --sun: 50% 59%; --ratio: 1199 / 1312; --mh: min(100svh, 109.4vw); --img: url('/img/hero/tall-1199.webp'); --lq: url("data:image/webp;base64,UklGRvgAAABXRUJQVlA4WAoAAAAQAAAAEwAAFQAAQUxQSBcAAAABMNI2komT+5Jfwx8tfBgRGRpaKh31pQBWUDggugAAAHAFAJ0BKhQAFgA+7WipUCmlo6KoDVEwHYlsAKj0DeGT9D9xfFZ3E0vb636bPlLFLZoQeAAA/uaSCdpLeHYNALt6zWet83FpH2+ojdHCca7w7tyvIoAYucxmRdLOQV1x3uqw7Dt+FnzGWIyabClOauu6wl4OaDXvf7i1n8JSlFTlF2U2M7ZhsPIF3432YkMES/C9DK/OpocnImjltYlT9vJszX5mtsNTenGB7Ryynn2TeO4+UlcEtimAAA=="); }
+}
+@media (max-aspect-ratio: 99/100) and (max-width: 600px) { .story { --img: url('/img/hero/tall-800.webp'); } }
+
+.hero__vis { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+/* white only behind the nav (with the same faint vertical lines), then a pale sky haze that the picture dissolves into */
+.hero__sky { position: absolute; inset: 0;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(11, 12, 16, 0.05) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg, rgba(243,243,240,1) 0, rgba(243,243,240,1) 64px, rgba(214,229,240,1) 112px, rgba(160,198,226,1) 170px, rgba(128,176,214,1) 100%);
+  -webkit-mask-image: none; mask-image: none; }
+.hero__sky::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 120px; background-image: repeating-linear-gradient(90deg, rgba(11, 12, 16, 0.05) 0 1px, transparent 1px 14px); }
+.hero__media { position: absolute; left: -3%; right: -3%; bottom: 0; aspect-ratio: var(--ratio); }
+@media (max-aspect-ratio: 99/100) { .hero__media { left: 0; right: 0; max-height: 100%; } }
+.hero__lqwrap { position: absolute; inset: 0; overflow: hidden; }
+.hero__lq { position: absolute; inset: -6%; background: var(--lq) center / 100% 100% no-repeat; filter: blur(14px); }
+.hero__pic, .hero__tile { background-image: var(--img); background-repeat: no-repeat; }
+.hero__pic { position: absolute; inset: 0; background-size: 100% 100%; will-change: transform, clip-path; }
+.hero__glow { position: absolute; inset: 0; mix-blend-mode: screen; background: radial-gradient(circle at var(--sun), rgba(255, 232, 170, 0.95) 0, rgba(255, 214, 130, 0.5) 6%, rgba(255, 200, 110, 0) 24%); }
+.hero__tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); visibility: hidden; }
+.hero__tile { display: block; background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%); will-change: transform, opacity; }
+
+/* the brand, big, then the line and the sentence small */
+.sblock--hero .sblock__in { gap: clamp(10px, 1.8svh, 18px); }
+.hero__logo { width: min(27rem, 56vw); margin: 0 auto; line-height: 0; filter: drop-shadow(0 14px 22px rgba(37, 106, 89, 0.2)); }
+.hero__logo svg { display: block; width: 100%; height: auto; }
+.hero__tag { font-family: var(--font-display); font-size-adjust: 0.42; font-weight: 700; font-size: clamp(1.05rem, 0.85rem + 0.7vw, 1.5rem); line-height: 1.15; letter-spacing: 0; color: var(--h-ink); text-wrap: balance; margin-top: clamp(4px, 1.2svh, 14px); }
+.hero__tag em { color: inherit; font-style: italic; position: relative; display: inline-block; }
+.hero__tag em::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0.04em; height: 0.07em; background: var(--h-accent); transform: scaleX(var(--u, 1)); transform-origin: left center; }
+.hw { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.02em 0.06em 0.2em; margin: 0 -0.06em -0.2em; }
+.hw > span { display: inline-block; will-change: transform; }
+.sblock--hero .hero__lead { max-width: 44ch; color: var(--h-ink2); font-weight: 500; font-size: clamp(0.9rem, 0.82rem + 0.24vw, 1.05rem); line-height: 1.5; letter-spacing: 0.005em; }
+/* a faint pale haze behind the two small lines, so they read on the clouds and the sunset */
+.sblock--hero .sblock__in { position: relative; isolation: isolate; }
+.sblock--hero .sblock__in::before { content: ''; position: absolute; z-index: -1; left: -16%; right: -16%; top: 6%; bottom: -18px; pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(246, 250, 252, 0.6) 0%, rgba(246, 250, 252, 0.46) 32%, rgba(246, 250, 252, 0.24) 58%, rgba(246, 250, 252, 0.08) 80%, rgba(246, 250, 252, 0) 100%); }
+.sblock--hero .scrollcue { color: #fff; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5); z-index: 3; }
+.sblock--hero .scrollcue i { background: #fff; }
+@media (min-width: 901px) { .sblock--hero { padding-top: clamp(92px, 12svh, 160px); } }
+@media (min-width: 901px) and (min-aspect-ratio: 1/1) { .sblock--hero { padding-top: max(124px, calc(100svh - var(--mh) + var(--mh) * 0.17)); } }
+@media (max-width: 900px) { .hero__logo { width: min(16.5rem, 66vw); } .sblock--hero { padding-top: calc(var(--mt) + 22px); } }
+/* the small logo in the bar waits while the big one is on show */
+.logo3d { transition: opacity 0.6s var(--ease); }
+body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
+
+/* white only behind the nav: a thin frosted strip that melts into the picture */
+.hero__navveil { position: absolute; left: 0; right: 0; top: 0; height: 150px; pointer-events: none;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(11, 12, 16, 0.05) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg, rgba(243,243,240,1) 0, rgba(243,243,240,1) 58px, rgba(243,243,240,0.86) 78px, rgba(243,243,240,0.6) 96px, rgba(243,243,240,0.34) 114px, rgba(243,243,240,0.12) 134px, rgba(243,243,240,0) 150px);
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58px, rgba(0,0,0,0.7) 96px, rgba(0,0,0,0.3) 126px, transparent 150px); mask-image: linear-gradient(180deg, #000 0, #000 58px, rgba(0,0,0,0.7) 96px, rgba(0,0,0,0.3) 126px, transparent 150px); }
+
+/* the logo box is shorter now that the arc no longer hangs below the lettering; keep the bar the height it always was so the nav does not move */
+.topbar { min-height: 108px; }

@@ -27,6 +27,15 @@
         l.rel = 'preload'; l.as = 'image'; l.href = '/img/heights/01-front-elevation.webp'; l.setAttribute('fetchpriority', 'high');
         document.head.appendChild(l);
       }
+      // the opening picture: fetch the one this screen will show, same choice as the styles make
+      if (location.pathname === '/') {
+        document.body ? document.body.classList.add('hero-on') : document.addEventListener('DOMContentLoaded', function () { document.body.classList.add('hero-on'); });
+        var w = innerWidth, a = w / innerHeight;
+        var f = a >= 0.995 ? (w > 1200 ? 'wide-2172' : 'wide-1280') : (w > 600 ? 'tall-1199' : 'tall-800');
+        var h = document.createElement('link');
+        h.rel = 'preload'; h.as = 'image'; h.href = '/img/hero/' + f + '.webp'; h.setAttribute('fetchpriority', 'high');
+        document.head.appendChild(h);
+      }
     </script>
   </head>
   <body>

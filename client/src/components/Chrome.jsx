@@ -42,7 +42,7 @@ export function Nav() {
       <span ref={sentinel} className="sentinel" aria-hidden="true" />
       <header className="topbar">
         <a className="skip" href="#main">Skip to content</a>
-        <Wordmark height={88} />
+        <Wordmark height={57} />
         <nav className="topbar__links" aria-label="Main">
           {LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} className={({ isActive }) => `topbar__link ${isActive ? 'is-active' : ''}`}>
@@ -101,7 +101,7 @@ export function Footer() {
     <footer className="footer on-dark">
       <div className="footer__top">
         <div className="footer__col footer__col--intro">
-          <Wordmark tone="dark" height={84} />
+          <Wordmark tone="dark" height={55} />
           <p>Building homes in Bengaluru since <Count value={String(c.since)} />.</p>
           <Btn variant="light" onClick={() => open()}>Book a visit</Btn>
         </div>
