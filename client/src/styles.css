@@ -1460,7 +1460,7 @@ a.ctile:hover .ctile__go, a.ctile:focus-visible .ctile__go { opacity: 1; transfo
 }
 @media (max-width: 1200px) { .story { --img: url('/img/hero/wide-1280.71e449c6.webp'); } }
 @media (max-aspect-ratio: 99/100) {
-  .story { --sun: 50% 59%; --ratio: 1199 / 1312; --mh: min(100svh, 109.4vw); --img: url('/img/hero/tall-1199.95811ff1.webp'); --lq: url("data:image/webp;base64,UklGRvAAAABXRUJQVlA4WAoAAAAQAAAAEwAAFQAAQUxQSBQAAAABIBIgWeX/G66RSjRGREZVoaa4GVZQOCC2AAAAMAUAnQEqFAAWAD7taKlQKaYjoqgNUTAdiWwAgeEEpZFhbs/1fXhCoIBsvx8B8EHWBwAA/uaQKMwuJTxBA5hzdlJe/yHp6hVTMIG2VXNxsSLCHggCsVD4bEATpzgaCNX/tjlDVQbhgeaziMe2Bxb1Td/YEEZwlByPlbUuD4LTfJSLkob29yypkNcPSODdKf88V5b7Qtk+jTpyYl6ckSrvHma3B6Ml9hIlsV5BIhFYImrVXuRBQAA="); }
+  .story { --sun: 50% 59%; --ratio: 1199 / 1312; --mh: min(100svh, 112.7vw); --img: url('/img/hero/tall-1199.95811ff1.webp'); --lq: url("data:image/webp;base64,UklGRvAAAABXRUJQVlA4WAoAAAAQAAAAEwAAFQAAQUxQSBQAAAABIBIgWeX/G66RSjRGREZVoaa4GVZQOCC2AAAAMAUAnQEqFAAWAD7taKlQKaYjoqgNUTAdiWwAgeEEpZFhbs/1fXhCoIBsvx8B8EHWBwAA/uaQKMwuJTxBA5hzdlJe/yHp6hVTMIG2VXNxsSLCHggCsVD4bEATpzgaCNX/tjlDVQbhgeaziMe2Bxb1Td/YEEZwlByPlbUuD4LTfJSLkob29yypkNcPSODdKf88V5b7Qtk+jTpyYl6ckSrvHma3B6Ml9hIlsV5BIhFYImrVXuRBQAA="); }
 }
 @media (max-aspect-ratio: 99/100) and (max-width: 600px) { .story { --img: url('/img/hero/tall-800.aca7fd2d.webp'); } }
 
@@ -1578,9 +1578,6 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
 @media (max-width: 900px) {
   .hero__navveil { display: none; }
   .hero__sky { background-image:
-      radial-gradient(ellipse 60% 14% at 18% 22%, rgba(255,255,255,0.55), rgba(255,255,255,0) 100%),
-      radial-gradient(ellipse 55% 12% at 86% 36%, rgba(255,255,255,0.45), rgba(255,255,255,0) 100%),
-      radial-gradient(ellipse 70% 12% at 40% 52%, rgba(255,255,255,0.38), rgba(255,255,255,0) 100%),
       linear-gradient(180deg, #a9d6f6 0, #94caf2 calc(100% - var(--mh) + 40px - 150px), #4ea3e0 calc(100% - var(--mh) + 40px - 40px), #2188cf calc(100% - var(--mh) + 40px + 30px), #1b80c8 100%);
     -webkit-mask-image: none; mask-image: none; }
   .hero__sky::before { display: none; }
@@ -1605,3 +1602,5 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
   .sblock--hero .scrollcue { bottom: calc(14px + env(safe-area-inset-bottom)); }
   .sblock--hero .scrollcue i { display: none; }
 }
+
+@media (max-aspect-ratio: 99/100) { .hero__media { left: -1.5%; right: -1.5%; } }

@@ -147,7 +147,7 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
       <directionalLight
         ref={sun}
         castShadow
-        shadow-mapSize={quality === 'low' ? [1024, 1024] : [2048, 2048]}
+        shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-62}
         shadow-camera-right={62}
         shadow-camera-top={66}
@@ -158,12 +158,12 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
         shadow-normalBias={0.04}
       />
       <directionalLight ref={moon} position={[-60, 80, 40]} color="#8fa6ff" />
-      <EffectComposer multisampling={0}>
-        {quality === 'low' ? <SMAA /> : <N8AO aoRadius={3.2} distanceFalloff={1.2} intensity={2.4} quality="low" halfRes color="#0a0f1c" />}
+      <EffectComposer multisampling={quality === 'low' ? 4 : 0}>
+        {quality === 'low' ? <></> : <N8AO aoRadius={3.2} distanceFalloff={1.2} intensity={2.4} quality="low" halfRes color="#0a0f1c" />}
         <Bloom ref={bloom} mipmapBlur levels={transparent ? 4 : 8} luminanceThreshold={0.97} luminanceSmoothing={0.2} intensity={0.1} radius={transparent ? 0.45 : 0.7} />
         {scenic ? <Vignette eskil={false} offset={0.3} darkness={0.42} /> : <></>}
         {scenic ? <ToneMapping mode={ToneMappingMode.ACES_FILMIC} /> : <></>}
-        <SMAA />
+        {quality === 'low' ? <></> : <SMAA />}
       </EffectComposer>
     </>
   );
@@ -232,7 +232,7 @@ export default function TowerStage({
         <Canvas
           flat
           shadows="soft"
-          dpr={mobile ? [1.5, 2] : [1, 1.3]}
+          dpr={mobile ? [2, 2.5] : [1, 1.3]}
           frameloop={visible && awake ? 'always' : 'never'}
           camera={{ fov: 26, near: 1, far: 2400, position: [0, 20, 128] }}
           gl={{ antialias: false, powerPreference: 'high-performance', alpha: transparent }}
