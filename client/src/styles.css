@@ -1563,9 +1563,9 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
 .hero__navveil--night { opacity: 0; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 14px), linear-gradient(180deg, rgba(9,13,28,1) 0, rgba(9,13,28,1) 58px, rgba(9,13,28,0.86) 78px, rgba(9,13,28,0.6) 96px, rgba(9,13,28,0.34) 114px, rgba(9,13,28,0.12) 134px, rgba(9,13,28,0) 150px); }
 @media (max-width: 900px) {
   .story { --bgd: url('/img/bg/day-m.3a4c7417.webp'); --bgn: url('/img/bg/night-m.7b8a9689.webp'); }
-  .story__bgl { inset: auto 0 0 0; top: calc(var(--mt) + var(--stageH) - 131.5vw); background-size: 100% auto; background-position: center top; background-color: #383d30; }
+  .story__bgl { inset: auto 0 0 0; top: calc(var(--mt) + var(--stageH) - 12px - 161.5vw); background-size: 118% auto; background-position: 50% 0; background-color: #383d30; }
   .story__bgl--night { background-color: #171f1a; }
-  .story__bgl::after { content: ''; position: absolute; left: 0; right: 0; top: calc(177.7vw - 120px); bottom: 0; background: linear-gradient(180deg, rgba(56, 61, 48, 0), #383d30 120px); }
+  .story__bgl::after { content: ''; position: absolute; left: 0; right: 0; top: calc(209.7vw - 120px); bottom: 0; background: linear-gradient(180deg, rgba(56, 61, 48, 0), #383d30 120px); }
   .story__bgl--night::after { background: linear-gradient(180deg, rgba(23, 31, 26, 0), #171f1a 120px); }
   .hero__navveil--night { display: none; }
 }
