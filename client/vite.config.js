@@ -10,7 +10,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
-        manualChunks: { three: ['three'], r3f: ['@react-three/fiber', '@react-three/drei', '@react-three/postprocessing', 'postprocessing'], gsap: ['gsap'] },
+        manualChunks: { gsap: ['gsap'] },
       },
     },
   },

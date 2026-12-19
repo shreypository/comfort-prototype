@@ -1,7 +1,8 @@
 import { Children, forwardRef, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap, reduced } from '../lib/motion.js';
-import Logo3D, { LogoSvg } from './Logo3D.jsx';
+import Logo3D from './Logo.jsx';
+import { LogoSvg } from './LogoSvg.jsx';
 
 // The client's own mark: the arc of wavy gold rays, traced from their logo.
 export function Mark({ size = 28 }) {

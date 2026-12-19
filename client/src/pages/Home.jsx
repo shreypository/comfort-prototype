@@ -1,16 +1,19 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import TowerStage, { createStageState } from '../three/TowerStage.jsx';
+import { createStageState } from '../three/stageState.js';
 import ProjectRail from '../components/ProjectRail.jsx';
 import Localities from '../components/Localities.jsx';
 import { Btn, Eyebrow, Count } from '../components/Ui.jsx';
-import { LogoSvg } from '../components/Logo3D.jsx';
+import { LogoSvg } from '../components/LogoSvg.jsx';
 import LOGO from '../lib/logoShapes.json';
 import { useEnquiry } from '../components/Enquiry.jsx';
 import { catalogue, STATUS_LABEL, yearsSince } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
 import { gsap, useReveal, useDrift, reduced } from '../lib/motion.js';
 import { useScrollGate } from '../lib/paging.js';
+
+// The 3D code (three.js, about 420 KB compressed) is fetched only after the opening picture has played.
+const TowerStage = lazy(() => import('../three/TowerStage.jsx'));
 
 const { company, projects, zones } = catalogue;
 const completed = projects.filter((p) => p.status === 'completed');
@@ -70,7 +73,8 @@ function Story({ open }) {
   const stage = useMemo(() => createStageState({ build: 0, dusk: 0, rot: 0.3, zoom: 1.0, lift: 0.12, look: 0.6, pan: 0 }), []);
   const steps = useRef([]);
   const intro = useRef(null);
-  const grid = useMemo(() => (window.matchMedia('(min-aspect-ratio: 1/1)').matches ? { cols: 12, rows: 5 } : { cols: 5, rows: 5 }), []);
+  const [show3d, setShow3d] = useState(false);
+  const grid = useMemo(() => (window.matchMedia('(min-aspect-ratio: 1/1)').matches ? { cols: 10, rows: 4 } : { cols: 4, rows: 5 }), []);
   const gate = useRef(null);
   const finalize = useRef(() => {});
   const applyNow = useRef(() => {});
@@ -82,6 +86,9 @@ function Story({ open }) {
     };
     document.body.classList.add('hero-on');
     const bgNight = root.querySelector('.story__bgl--night');
+    const stripDay = root.querySelector('.hero__navveil:not(.hero__navveil--night)');
+    const stripNight = root.querySelector('.hero__navveil--night');
+    const desktopMq = window.matchMedia('(min-width: 901px)');
     // The 3D canvas covers the whole width so nothing is clipped at its edge. The camera is widened and slid so the building
     // stays exactly in the free area to the right of the words (a hidden marker, .story__area, says where that area starts).
     const area = root.querySelector('.story__area');
@@ -90,18 +97,28 @@ function Story({ open }) {
       const l = window.matchMedia('(min-width: 901px)').matches ? area.getBoundingClientRect().left - root.getBoundingClientRect().left : 0;
       stage.span = (86 * W) / Math.max(1, W - l);
       stage.pan = stage.s_pan = l / W;
+      stage.wake?.();
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(root);
     const prog = { b: 0, d: 0 };
+    let lastD = -1;
     const apply = () => {
+      if (stage.build !== prog.b || stage.dusk !== prog.d) stage.wake?.();
       stage.build = prog.b;
       stage.dusk = prog.d;
-      if (bgNight) bgNight.style.opacity = prog.d.toFixed(3);
-      root.style.setProperty('--dusk', prog.d.toFixed(3));
-      root.classList.toggle('is-night', prog.d > 0.55);
-      document.body.classList.toggle('story-night', prog.d > 0.55);
+      if (prog.d !== lastD) {
+        lastD = prog.d;
+        if (bgNight) bgNight.style.opacity = prog.d.toFixed(3);
+        // on desktop the strip under the nav turns from pale to dark with the evening (the two cross-fade, so no pale band shows through)
+        if (desktopMq.matches) {
+          if (stripDay) stripDay.style.opacity = (1 - prog.d).toFixed(3);
+          if (stripNight) stripNight.style.opacity = prog.d.toFixed(3);
+        }
+        root.classList.toggle('is-night', prog.d > 0.55);
+        document.body.classList.toggle('story-night', prog.d > 0.55);
+      }
     };
     applyNow.current = apply;
     const playFigures = () => root.querySelectorAll('.sblock--end .count').forEach((c) => c.dispatchEvent(new Event('count:play')));
@@ -112,7 +129,6 @@ function Story({ open }) {
       const figs = root.querySelector('[data-step="figures"]');
       const cards = Array.from(stack.querySelectorAll('.card'));
       gsap.set([story, stack, figs], { autoAlpha: 0 });
-      gsap.set(root, { '--sdy': '0px' });
       const step = () =>
         gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: apply, onComplete: () => gate.current?.stepDone(), onReverseComplete: () => gate.current?.stepUndone() });
 
@@ -159,7 +175,8 @@ function Story({ open }) {
       const t3 = step();
       t3.to(stack, { y: -80, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 0);
       t3.to(prog, { d: 1, duration: 4.2, ease: 'sine.inOut' }, 0.3);
-      t3.to(root, { '--sdy': '84px', duration: 1.2, ease: 'power2.inOut' }, 0.2);
+      // on a phone the building and its picture slide down a little to make room for the heading above them
+      if (!desktopMq.matches) t3.to([root.querySelector('.story__stage'), ...root.querySelectorAll('.story__bgl')], { y: 84, duration: 1.2, ease: 'power2.inOut' }, 0.2);
       t3.fromTo(figs, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.2);
       t3.call(() => !t3.reversed() && playFigures(), null, 2.0);
       t3.to({}, { duration: 0.01 }, 4.8);
@@ -178,19 +195,23 @@ function Story({ open }) {
       const sun = getComputedStyle(root).getPropertyValue('--sun').trim() || '55% 59%';
       const iris = (r) => `circle(${r}% at ${sun})`;
       gsap.set([sky, lq], { autoAlpha: 0 });
-      gsap.set(pic, { clipPath: iris(0), scale: 1.14, transformOrigin: sun, filter: 'blur(12px) brightness(1.3)' });
+      const phone = !desktopMq.matches;
+      if (phone) gsap.set(pic, { autoAlpha: 0, scale: 1.06 });
+      else gsap.set(pic, { clipPath: iris(0), scale: 1.14, transformOrigin: sun });
       gsap.set(glow, { autoAlpha: 0 });
       gsap.set(rays, { autoAlpha: 0, scale: 0.55, svgOrigin: `${LOGO.center[0]} ${LOGO.center[1]}` });
       gsap.set(letters, { autoAlpha: 0, y: 40 });
       gsap.set(words, { yPercent: 118, rotation: 5, transformOrigin: '0% 100%' });
       gsap.set([lead, cue], { autoAlpha: 0, y: 18 });
       if (mark) mark.style.setProperty('--u', 0);
-      const pulse = gsap.to(glow, { autoAlpha: 0.55, duration: 2.8, ease: 'sine.inOut', repeat: -1, yoyo: true, paused: true });
+      const pulse = { play() {}, kill() {} };
       const tl = gsap.timeline({ paused: true, onComplete: () => !t1.isActive() && t1.progress() === 0 && pulse.play() });
       gsap.to([sky, lq], { autoAlpha: 1, duration: 0.8, ease: 'power1.out' });
-      tl.to(pic, { clipPath: iris(135), duration: 2.2, ease: 'power3.inOut' }, 0.35);
-      tl.to(pic, { scale: 1, duration: 2.8, ease: 'expo.out' }, 0.35);
-      tl.to(pic, { filter: 'blur(0px) brightness(1)', duration: 1.8, ease: 'power2.out', clearProps: 'filter' }, 0.5);
+      if (phone) tl.to(pic, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'power2.out' }, 0.35);
+      else {
+        tl.to(pic, { clipPath: iris(135), duration: 2.2, ease: 'power3.inOut' }, 0.35);
+        tl.to(pic, { scale: 1, duration: 2.8, ease: 'expo.out' }, 0.35);
+      }
       tl.to(lq, { autoAlpha: 0, duration: 0.8, ease: 'power1.inOut' }, 1.9);
       // the logo: the rays sweep out along the arc, then the lettering rises under them
       tl.to(rays, { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'back.out(1.6)', stagger: { each: 0.03, from: 'start' } }, 0.8);
@@ -203,8 +224,11 @@ function Story({ open }) {
       intro.current = { tl, pulse };
       // the story backgrounds load after the opening picture has shown, so they never compete with it
       const showBg = () => root.classList.add('bg-ready');
-      tl.eventCallback('onComplete', () => { showBg(); !t1.isActive() && t1.progress() === 0 && pulse.play(); });
+      // the 3D code is fetched and started once the opening has played, so it never competes with it
+      const start3d = () => setShow3d(true);
+      tl.eventCallback('onComplete', () => { showBg(); setTimeout(start3d, 250); });
       setTimeout(showBg, 6000);
+      setTimeout(start3d, 6500);
 
       // start once the sharp picture is ready to show (or after 3.5 s whatever happens), so it never pops in half drawn
       const url = (getComputedStyle(pic).backgroundImage.match(/url\(["']?(.*?)["']?\)/) || [])[1];
@@ -228,17 +252,20 @@ function Story({ open }) {
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       root.classList.add('bg-ready');
+      setShow3d(true);
       finalize.current();
       stage.s_build = 1;
       stage.s_dusk = 1;
     }
     apply();
     if (import.meta.env.DEV) {
+      window.__stage = stage;
       // development only: __story(step, seconds) shows step 0, 1 or 2 at a moment in its time, everything before it finished
       window.__story = (i, sec = 0) => {
         intro.current?.tl.progress(1, true);
         intro.current?.pulse.kill();
         root.classList.add('bg-ready');
+        setShow3d(true);
         document.body.classList.toggle('hero-on', i === 0);
         steps.current.forEach((t, k) => (k < i ? t.progress(1, true) : t.pause(0)));
         steps.current[i]?.time(sec, true);
@@ -266,8 +293,9 @@ function Story({ open }) {
       else {
         if (i === 0) {
           intro.current?.tl.progress(1, true);
-          intro.current?.pulse.kill();
+          setShow3d(true);
         }
+        stage.wake?.();
         steps.current[i]?.timeScale(1).play(0);
       }
     },
@@ -291,7 +319,11 @@ function Story({ open }) {
 
       <div className="story__area" aria-hidden="true" />
       <div className="story__stage">
-        <TowerStage state={stage} palette="ochre" floors={14} blocks={2} transparent className="story__canvas" label="The Comfort Builders apartment blocks being built, then lit for the evening" />
+        {show3d && (
+          <Suspense fallback={null}>
+            <TowerStage state={stage} palette="ochre" floors={14} blocks={2} transparent className="story__canvas" label="The Comfort Builders apartment blocks being built, then lit for the evening" />
+          </Suspense>
+        )}
       </div>
 
       <div className="hero__vis" role="img" aria-label="Comfort Vimalaprabha and Comfort Heights at sunrise, an illustrative render">

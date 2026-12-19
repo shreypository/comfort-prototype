@@ -6,8 +6,8 @@ import { EnquiryProvider } from './components/Enquiry.jsx';
 import { gsap, ScrollTrigger, reduced } from './lib/motion.js';
 import { setLenis } from './lib/scroll.js';
 import Home from './pages/Home.jsx';
-import Render from './pages/Render.jsx';
 
+const Render = lazy(() => import('./pages/Render.jsx'));
 const Projects = lazy(() => import('./pages/Projects.jsx'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail.jsx'));
 const About = lazy(() => import('./pages/About.jsx'));
@@ -61,7 +61,7 @@ function RouteEffects() {
 
 export default function App() {
   const { pathname } = useLocation();
-  if (pathname === '/__render') return <Render />;
+  if (pathname === '/__render') return <Suspense fallback={null}><Render /></Suspense>;
   const home = pathname === '/';
   useSmoothScroll();
   return (

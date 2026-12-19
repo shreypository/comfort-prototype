@@ -463,6 +463,7 @@ function Block({ x, z, floors, mats, state, id, mir }) {
   const rods = useRef();
   const planes = useRef([]);
   const last = useRef(-1);
+  const cache = useRef([]);
   const m = useMemo(() => new THREE.Matrix4(), []);
   const pos = useMemo(() => new THREE.Vector3(), []);
   const scl = useMemo(() => new THREE.Vector3(), []);
@@ -483,10 +484,18 @@ function Block({ x, z, floors, mats, state, id, mir }) {
     layers.forEach((L, i) => {
       const mesh = refs.current[i];
       if (!mesh) return;
+      // Most parts are either not started or already finished, and do not change from one frame to the next.
+      // Only the parts whose progress moved are recomputed, and only that slice of the buffer is sent to the graphics card.
+      const seen = cache.current[i] || (cache.current[i] = new Float32Array(L.entries.length).fill(-1));
+      let lo = Infinity;
+      let hi = -1;
       L.entries.forEach((e, k) => {
         let t = ease(clamp01(N[e.stage] + e.lead - e.f));
         if (e.until !== undefined) t *= 1 - ease(clamp01(N[2] + e.until - e.f));
-        if (t < 0.0008) {
+        if (t < 0.0008) t = 0;
+        if (t === seen[k]) return;
+        seen[k] = t;
+        if (t === 0) {
           pos.set(0, -400, 0);
           scl.set(0.0001, 0.0001, 0.0001);
         } else if (e.mode === 'out') {
@@ -501,8 +510,15 @@ function Block({ x, z, floors, mats, state, id, mir }) {
         }
         m.compose(pos, quat, scl);
         mesh.setMatrixAt(k, m);
+        if (k < lo) lo = k;
+        if (k > hi) hi = k;
       });
-      mesh.instanceMatrix.needsUpdate = true;
+      if (hi >= 0) {
+        const a = mesh.instanceMatrix;
+        a.clearUpdateRanges();
+        a.addUpdateRange(lo * 16, (hi - lo + 1) * 16);
+        a.needsUpdate = true;
+      }
     });
 
     if (roof.current) {

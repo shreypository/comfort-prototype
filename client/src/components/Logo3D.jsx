@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import L from '../lib/logoShapes.json';
+import { LogoSvg, LOGO_ASPECT } from './LogoSvg.jsx';
 
 // The logo, traced from the client's own artwork: 27 gold wavy rays on an arc, and the teal lettering.
 // Everything below is measured in the traced image's units (about 1600 wide).
@@ -23,9 +24,7 @@ const FRAME_Y0 = B.y0 - FRAME_PAD;
 const FRAME_Y1 = Math.max(B.y1, CY + (CY - B.y0)) + FRAME_PAD;
 const FRAME_W = FRAME_X1 - FRAME_X0;
 const FRAME_H = FRAME_Y1 - FRAME_Y0;
-export const LOGO_ASPECT = BW / BH;
 
-const RB = (() => { const xs = [], ys = []; L.rays.forEach((d) => { const n = d.match(/-?\d+\.?\d*/g).map(Number); n.forEach((v, i) => (i % 2 ? ys : xs).push(v)); }); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; })();
 const nums = (d) => (d.match(/-?\d+\.?\d*/g) || []).map(Number);
 const loader = new SVGLoader();
 const shapesOf = (d) => loader.parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}" fill-rule="evenodd"/></svg>`).paths.flatMap((p) => SVGLoader.createShapes(p));
@@ -194,21 +193,7 @@ function Scene({ api, tone, still }) {
   );
 }
 
-// Static vector version: used while the 3D loads, if WebGL is unavailable, and for the small mark in the dock.
-export function LogoSvg({ tone = 'light', mark = false, className = '', style, title = 'Comfort Builders & Developers' }) {
-  const teal = tone === 'dark' ? '#7cc4b3' : L.colors.teal;
-  const vb = mark ? `${RB.x0 - 6} ${RB.y0 - 6} ${RB.x1 - RB.x0 + 12} ${RB.y1 - RB.y0 + 12}` : `${B.x0} ${B.y0} ${BW} ${BH}`;
-  return (
-    <svg className={className} style={style} viewBox={vb} role="img" aria-label={title} focusable="false">
-      {L.rays.map((d, i) => <path key={i} d={d} fill={L.colors.gold} />)}
-      {!mark && (
-        <g transform={`scale(${TS})`}>
-          {L.text.map((d, i) => <path key={i} d={d} fill={teal} fillRule="evenodd" />)}
-        </g>
-      )}
-    </svg>
-  );
-}
+export { LogoSvg };
 
 class Boundary extends Component {
   state = { failed: false };

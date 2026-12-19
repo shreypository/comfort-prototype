@@ -6,27 +6,9 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { TowerModel } from './Tower.jsx';
 import { BuildModel } from './BuildTower.jsx';
+import { createStageState } from './stageState.js';
 
-// Shared, mutable scene state. Scroll triggers write the target values; the rig damps toward them.
-export function createStageState(initial = {}) {
-  const s = {
-    build: 1,
-    dusk: 0,
-    rot: 0.55,
-    zoom: 1.34,
-    lift: 0.22,
-    look: 0.38,
-    pan: 0,
-    span: 86,
-    mx: 0,
-    my: 0,
-    reduced: false,
-    onBg: null,
-    ...initial,
-  };
-  ['build', 'dusk', 'rot', 'zoom', 'lift', 'look', 'pan'].forEach((k) => (s['s_' + k] = s[k]));
-  return s;
-}
+export { createStageState };
 
 const DAY_SUN = new THREE.Color('#ffe3b8');
 const DUSK_SUN = new THREE.Color('#ff9a5c');
@@ -76,6 +58,7 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
   }, [env, scenic, scene, bg, transparent]);
 
   useFrame((_, dtRaw) => {
+    state.frames = (state.frames || 0) + 1;
     const dt = Math.min(dtRaw, 0.05);
     const k = state.reduced ? 100 : 3.2;
     // The build is eased with a soft critically-damped follow, so it glides through fast wheel flicks and reverses cleanly.
@@ -129,7 +112,7 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
     }
 
     // Re-light the reflections only when the sky has really changed.
-    if (Math.abs(d - lastEnv.current.d) > 0.025 || Math.abs(sa - lastEnv.current.a) > 0.05) {
+    if (Math.abs(d - lastEnv.current.d) > (quality === 'low' ? 0.1 : 0.06) || Math.abs(sa - lastEnv.current.a) > 0.08) {
       env.sky.material.uniforms.sunPosition.value.copy(sunVec);
       env.rt?.dispose();
       env.rt = env.pmrem.fromScene(env.scene, 0, 0.1, 1200);
@@ -142,6 +125,19 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
     state.mats?.interior.forEach((m) => (m.emissiveIntensity = lit * 2.7));
     if (state.mats) state.mats.lamp.emissiveIntensity = lit * 3.4;
     if (bloom.current) bloom.current.intensity = (scenic ? 0.12 : 0.05) + lit * 0.95;
+
+    if (state.autoSleep) {
+      const eps = 0.0006;
+      const calm =
+        Math.abs(state.s_build - state.build) < eps && Math.abs(state.s_dusk - state.dusk) < eps && Math.abs(state.s_rot - state.rot) < eps &&
+        Math.abs(state.s_zoom - state.zoom) < eps && Math.abs(state.s_lift - state.lift) < eps && Math.abs(state.s_look - state.look) < eps &&
+        Math.abs(state.s_pan - state.pan) < eps && (state.build === 0 || state.build === 1);
+      state.calm = calm ? (state.calm || 0) + 1 : 0;
+      if (state.calm > 50) {
+        state.calm = 0;
+        state.sleep?.();
+      }
+    }
   }, -1);
 
   return (
@@ -151,7 +147,7 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
       <directionalLight
         ref={sun}
         castShadow
-        shadow-mapSize={quality === 'low' ? [1024, 1024] : [3072, 3072]}
+        shadow-mapSize={quality === 'low' ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-62}
         shadow-camera-right={62}
         shadow-camera-top={66}
@@ -163,7 +159,7 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
       />
       <directionalLight ref={moon} position={[-60, 80, 40]} color="#8fa6ff" />
       <EffectComposer multisampling={0}>
-        {quality === 'low' ? <SMAA /> : <N8AO aoRadius={3.2} distanceFalloff={1.2} intensity={2.4} quality="medium" color="#0a0f1c" />}
+        {quality === 'low' ? <SMAA /> : <N8AO aoRadius={3.2} distanceFalloff={1.2} intensity={2.4} quality="low" halfRes color="#0a0f1c" />}
         <Bloom ref={bloom} mipmapBlur levels={transparent ? 4 : 8} luminanceThreshold={0.97} luminanceSmoothing={0.2} intensity={0.1} radius={transparent ? 0.45 : 0.7} />
         {scenic ? <Vignette eskil={false} offset={0.3} darkness={0.42} /> : <></>}
         {scenic ? <ToneMapping mode={ToneMappingMode.ACES_FILMIC} /> : <></>}
@@ -199,7 +195,17 @@ export default function TowerStage({
 }) {
   const wrap = useRef();
   const [visible, setVisible] = useState(true);
+  const [awake, setAwake] = useState(true);
   const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    state.autoSleep = !scenic && !still;
+    state.wake = () => setAwake(true);
+    state.sleep = () => setAwake(false);
+    return () => {
+      state.wake = null;
+      state.sleep = null;
+    };
+  }, [state, scenic, still]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 900px)');
@@ -226,8 +232,8 @@ export default function TowerStage({
         <Canvas
           flat
           shadows="soft"
-          dpr={mobile ? [1, 1.25] : [1, 1.6]}
-          frameloop={visible ? 'always' : 'never'}
+          dpr={mobile ? [1.5, 2] : [1, 1.3]}
+          frameloop={visible && awake ? 'always' : 'never'}
           camera={{ fov: 26, near: 1, far: 2400, position: [0, 20, 128] }}
           gl={{ antialias: false, powerPreference: 'high-performance', alpha: transparent }}
         >
