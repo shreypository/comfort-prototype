@@ -29,6 +29,8 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
   const { camera, scene, gl } = useThree();
   const sun = useRef();
   const moon = useRef();
+  const fill = useRef();
+  const rim = useRef();
   const bloom = useRef();
   const lastEnv = useRef({ d: -9, a: -9 });
   const day = useMemo(() => new THREE.Color(bgDay), [bgDay]);
@@ -80,7 +82,7 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
     const tan = Math.tan(THREE.MathUtils.degToRad(13));
     const r = scenic
       ? 128 * state.s_zoom * Math.max(1, 1.72 / camera.aspect)
-      : Math.max((state.span * state.s_zoom) / (2 * tan * camera.aspect), 138);
+      : Math.max((state.span * state.s_zoom) / (2 * tan * camera.aspect), 155);
     const h = 9 + state.s_lift * 50;
     // pan slides the whole scene sideways on screen, so the building can sit beside the words
     const halfW = r * Math.tan(THREE.MathUtils.degToRad(13)) * camera.aspect;
@@ -97,8 +99,14 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
     sky.material.uniforms.sunPosition.value.copy(sunVec);
 
     const daylight = 1 - THREE.MathUtils.smoothstep(d, 0.2, 0.9);
-    sun.current.position.copy(sunVec).multiplyScalar(140);
-    sun.current.intensity = (scenic ? 4.2 : 2.7) * daylight;
+    // On the home page the key light comes from the left, where the sun stands in the backdrop, so the towers get a lit
+    // face, a shaded end and real shadows under every balcony.
+    if (scenic) sun.current.position.copy(sunVec).multiplyScalar(140);
+    else sun.current.position.set(-78, 70, 82);
+    sun.current.intensity = (scenic ? 4.2 : 3.1) * daylight;
+    fill.current.intensity = scenic ? 0 : THREE.MathUtils.lerp(0.55, 0.16, d);
+    rim.current.intensity = scenic ? 0 : THREE.MathUtils.lerp(2.2, 1.3, d);
+    rim.current.color.set(d > 0.55 ? '#7f9cff' : '#ffb257');
     sun.current.color.lerpColors(DAY_SUN, DUSK_SUN, THREE.MathUtils.smoothstep(d, 0.05, 0.6));
     moon.current.intensity = (scenic ? 0.55 : 0.9) * THREE.MathUtils.smoothstep(d, 0.4, 1);
 
@@ -117,14 +125,14 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
       env.rt?.dispose();
       env.rt = env.pmrem.fromScene(env.scene, 0, 0.1, 1200);
       scene.environment = env.rt.texture;
-      scene.environmentIntensity = THREE.MathUtils.lerp(scenic ? 1 : 0.8, 0.5, d);
+      scene.environmentIntensity = THREE.MathUtils.lerp(scenic ? 1 : 0.42, scenic ? 0.5 : 0.3, d);
       lastEnv.current = { d, a: sa };
     }
 
     const lit = THREE.MathUtils.smoothstep(d, 0.22, 0.88);
-    state.mats?.interior.forEach((m) => (m.emissiveIntensity = lit * 2.7));
+    state.mats?.interior.forEach((m) => (m.emissiveIntensity = lit * (scenic ? 2.7 : 1.55)));
     if (state.mats) state.mats.lamp.emissiveIntensity = lit * 3.4;
-    if (bloom.current) bloom.current.intensity = (scenic ? 0.12 : 0.05) + lit * 0.95;
+    if (bloom.current) bloom.current.intensity = (scenic ? 0.12 : 0.04) + lit * (scenic ? 0.95 : 0.6);
 
     if (state.autoSleep) {
       const eps = 0.0006;
@@ -158,6 +166,8 @@ function Rig({ state, orbit, quality, scenic, bgDay, bgNight, transparent }) {
         shadow-normalBias={0.04}
       />
       <directionalLight ref={moon} position={[-60, 80, 40]} color="#8fa6ff" />
+      <hemisphereLight ref={fill} args={['#9cc4ff', '#8a6a42', 0]} />
+      <directionalLight ref={rim} position={[120, 46, -50]} intensity={0} />
       <EffectComposer multisampling={quality === 'low' ? 4 : 0}>
         {quality === 'low' ? <></> : <N8AO aoRadius={3.2} distanceFalloff={1.2} intensity={2.4} quality="low" halfRes color="#0a0f1c" />}
         <Bloom ref={bloom} mipmapBlur levels={transparent ? 4 : 8} luminanceThreshold={0.97} luminanceSmoothing={0.2} intensity={0.1} radius={transparent ? 0.45 : 0.7} />

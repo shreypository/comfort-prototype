@@ -8,7 +8,6 @@ import { LogoSvg } from '../components/LogoSvg.jsx';
 import LOGO from '../lib/logoShapes.json';
 import { useEnquiry } from '../components/Enquiry.jsx';
 import { catalogue, STATUS_LABEL, yearsSince } from '../lib/data.js';
-import { imgOf } from '../lib/media.js';
 import { gsap, useReveal, useDrift, reduced } from '../lib/motion.js';
 import { useScrollGate } from '../lib/paging.js';
 
@@ -16,35 +15,13 @@ import { useScrollGate } from '../lib/paging.js';
 const TowerStage = lazy(() => import('../three/TowerStage.jsx'));
 
 const { company, projects, zones } = catalogue;
-const completed = projects.filter((p) => p.status === 'completed');
-const localities = [...new Set(projects.map((p) => p.locality.replace(' 9th Phase', '')))];
 
 // Placeholder until the client gives the exact figure.
 const HAPPY_CUSTOMERS = '50+';
 
-const STEPS = [
-  { t: 'Register Under RERA', d: 'The project is registered, so you can look it up before you commit.' },
-  { t: 'Certificates and Licensing', d: 'Occupancy and completion certificates are in place, and banks lend against the project.', more: `Home loans from ${company.banks.slice(0, -1).join(', ')} and ${company.banks[company.banks.length - 1]}.` },
-  { t: 'Keys, and the Housewarming', d: 'You receive your keys, and we hand over the home we promised.' },
-];
-
-const STEP_ICONS = [
-  <svg key="a" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M9.5 14.5l2 2 3.5-4" /></svg>,
-  <svg key="b" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="5" /><path d="M9 13.5 8 21l4-2 4 2-1-7.5" /></svg>,
-  <svg key="c" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9" /><path d="M16 7l3 3" /><path d="M14 9l2 2" /></svg>,
-];
-
-const SERVICES = [
-  { n: '01', t: 'Property development', to: '/projects', slug: 'comfort-heights', items: ['Apartments', 'Villas', 'Commercial complexes', 'In and around Bengaluru'] },
-  { n: '02', t: 'Construction and quality', to: '/about', slug: 'comfort-vimalaprabha', items: ['Planning and design', 'Construction', 'Quality of workmanship', 'Attention to detail'] },
-  { n: '03', t: 'Buying with confidence', to: '/contact', slug: 'comfort-vishwasta', items: ['RERA compliance', 'OC/CC in place', 'Home loans from SBI, HDFC, Axis, LICHFL', 'Open, fair dealing'] },
-  { n: '04', t: 'Property management', to: '/about', slug: 'comfort-greens', items: ['Property management services', 'Long-term customer relationships', 'Knowledge of the Bengaluru market'] },
-];
-
-// The story has three steps, one scroll each. Each step then plays by itself (times are in seconds from its scroll).
+// The story has two steps, one scroll each. Each step then plays by itself (times are in seconds from its scroll).
 //   scroll 1: the opening words swipe up and the tower is built, start to finish, in the open part of the screen (9.8 s)
-//   scroll 2: "Our story" leaves and the three cards come in, one below the other; still daytime (2.8 s)
-//   scroll 3: the cards leave, evening comes on, the windows light up and the figures count up (4.8 s)
+//   scroll 2: "Our story" leaves, evening comes on, the building lights up and the figures count up (4.8 s)
 export default function Home() {
   const root = useRef();
   const { open } = useEnquiry();
@@ -54,10 +31,8 @@ export default function Home() {
     <div ref={root} className="home">
       <Story open={open} />
       <ProjectRail />
-      <Services />
       <Localities />
-      <Stats />
-      <Matcher open={open} />
+      <Matcher />
       <Cta open={open} />
     </div>
   );
@@ -70,7 +45,7 @@ const Word = ({ children, em }) => <span className="hw"><span>{em ? <em>{childre
 // the tower is built in the area to the right of the words, so nothing ever covers it.
 function Story({ open }) {
   const section = useRef();
-  const stage = useMemo(() => createStageState({ build: 0, dusk: 0, rot: 0.3, zoom: 1.0, lift: 0.12, look: 0.6, pan: 0 }), []);
+  const stage = useMemo(() => createStageState({ build: 0, dusk: 0, rot: 0.42, zoom: 1.0, lift: 0.12, look: 0.74, pan: 0 }), []);
   const steps = useRef([]);
   const intro = useRef(null);
   const [show3d, setShow3d] = useState(false);
@@ -86,8 +61,6 @@ function Story({ open }) {
     };
     document.body.classList.add('hero-on');
     const bgNight = root.querySelector('.story__bgl--night');
-    const stripDay = root.querySelector('.hero__navveil:not(.hero__navveil--night)');
-    const stripNight = root.querySelector('.hero__navveil--night');
     const desktopMq = window.matchMedia('(min-width: 901px)');
     // The 3D canvas covers the whole width so nothing is clipped at its edge. The camera is widened and slid so the building
     // stays exactly in the free area to the right of the words (a hidden marker, .story__area, says where that area starts).
@@ -111,11 +84,6 @@ function Story({ open }) {
       if (prog.d !== lastD) {
         lastD = prog.d;
         if (bgNight) bgNight.style.opacity = prog.d.toFixed(3);
-        // on desktop the strip under the nav turns from pale to dark with the evening (the two cross-fade, so no pale band shows through)
-        if (desktopMq.matches) {
-          if (stripDay) stripDay.style.opacity = (1 - prog.d).toFixed(3);
-          if (stripNight) stripNight.style.opacity = prog.d.toFixed(3);
-        }
         root.classList.toggle('is-night', prog.d > 0.55);
         document.body.classList.toggle('story-night', prog.d > 0.55);
       }
@@ -125,10 +93,8 @@ function Story({ open }) {
     const ctx = gsap.context(() => {
       const hero = root.querySelector('.sblock--hero');
       const story = root.querySelector('[data-step="story"]');
-      const stack = root.querySelector('[data-step="stack"]');
       const figs = root.querySelector('[data-step="figures"]');
-      const cards = Array.from(stack.querySelectorAll('.card'));
-      gsap.set([story, stack, figs], { autoAlpha: 0 });
+      gsap.set([story, figs], { autoAlpha: 0 });
       const step = () =>
         gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: apply, onComplete: () => gate.current?.stepDone(), onReverseComplete: () => gate.current?.stepUndone() });
 
@@ -158,22 +124,13 @@ function Story({ open }) {
       t1.fromTo(tiles, { x: 0, y: 0, rotation: 0, scale: 1 }, { x: (i) => fly(i).x, y: (i) => fly(i).y, rotation: (i) => fly(i).rotation, scale: (i) => fly(i).scale, duration: 1.7, ease: 'power2.in', stagger: { amount: 0.55, from: 'center', grid: [rowsN, cols] } }, 0.25);
       t1.fromTo(tiles, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.9, ease: 'power1.in', stagger: { amount: 0.55, from: 'center', grid: [rowsN, cols] } }, 0.85);
       t1.to(sky, { autoAlpha: 0, duration: 1.2, ease: 'power1.inOut' }, 0.5);
-      // on desktop the strip under the nav stays for the whole story; on a phone it goes with the picture
-      if (!window.matchMedia('(min-width: 901px)').matches) t1.to(root.querySelectorAll('.hero__navveil'), { autoAlpha: 0, duration: 0.4 }, 0.1);
       t1.to(prog, { b: 1, duration: 8.8, ease: 'sine.inOut' }, 1.0);
       t1.fromTo(story, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out' }, 1.6);
       t1.to({}, { duration: 0.01 }, 9.8);
 
-      // scroll 2: the story card swipes up and the three cards come in one under the other
-      const t2 = step();
-      t2.to(story, { y: -80, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 0);
-      t2.set(stack, { autoAlpha: 1 }, 0.5);
-      t2.fromTo(cards, { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.4, ease: 'expo.out' }, 0.55);
-      t2.to({}, { duration: 0.01 }, 2.8);
-
-      // scroll 3: the cards swipe up, the evening comes on, and the figures arrive and count
+      // scroll 2: the story card swipes up, the evening comes on, and the figures arrive and count
       const t3 = step();
-      t3.to(stack, { y: -80, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 0);
+      t3.to(story, { y: -80, autoAlpha: 0, duration: 0.7, ease: 'power2.in' }, 0);
       t3.to(prog, { d: 1, duration: 4.2, ease: 'sine.inOut' }, 0.3);
       // on a phone the building and its picture slide down a little to make room for the heading above them
       if (!desktopMq.matches) t3.to([root.querySelector('.story__stage'), ...root.querySelectorAll('.story__bgl')], { y: 84, duration: 1.2, ease: 'power2.inOut' }, 0.2);
@@ -181,7 +138,7 @@ function Story({ open }) {
       t3.call(() => !t3.reversed() && playFigures(), null, 2.0);
       t3.to({}, { duration: 0.01 }, 4.8);
 
-      steps.current = [t1, t2, t3];
+      steps.current = [t1, t3];
 
       // the opening: a soft blurred copy of the picture fades up at once, then the sharp picture opens outward from the sun, and the words rise into place
       const lq = root.querySelector('.hero__lq');
@@ -260,7 +217,7 @@ function Story({ open }) {
     apply();
     if (import.meta.env.DEV) {
       window.__stage = stage;
-      // development only: __story(step, seconds) shows step 0, 1 or 2 at a moment in its time, everything before it finished
+      // development only: __story(step, seconds) shows step 0 or 1 at a moment in its time, everything before it finished
       window.__story = (i, sec = 0) => {
         intro.current?.tl.progress(1, true);
         intro.current?.pulse.kill();
@@ -282,11 +239,10 @@ function Story({ open }) {
   }, [stage]);
 
   gate.current = useScrollGate(section, {
-    steps: 3,
+    steps: 2,
     onStep: (i, resume) => {
       if (reduced()) {
         finalize.current();
-        gate.current?.stepDone();
         gate.current?.stepDone();
         gate.current?.stepDone();
       } else if (resume) steps.current[i]?.timeScale(1).play();
@@ -340,8 +296,6 @@ function Story({ open }) {
             })}
           </div>
         </div>
-        <div className="hero__navveil" />
-        <div className="hero__navveil hero__navveil--night" />
       </div>
 
       <div className="story__blocks">
@@ -349,9 +303,9 @@ function Story({ open }) {
           <div className="sblock__in">
             <h1 className="hero__logo"><LogoSvg title="Comfort Builders & Developers" /></h1>
             <p className="hero__tag">
-              <Word>Building</Word> <Word>Bengaluru&rsquo;s</Word> <Word em>Homes</Word> <Word>Since</Word> <Word>1990.</Word>
+              <Word>We</Word> <Word>Start</Word> <Word>Where</Word> <Word>There&rsquo;s</Word> <Word>Only</Word> <Word em>Ground.</Word>
             </p>
-            <p className="lead hero__lead">We plan, build and hand over apartments and commercial spaces across Bengaluru.</p>
+            <p className="lead hero__lead">Developing residential and commercial property since 1990. Bengaluru first, Mysuru next.</p>
           </div>
           <p className="scrollcue" aria-hidden="true"><span>Scroll once to start building</span><i /></p>
         </div>
@@ -366,21 +320,6 @@ function Story({ open }) {
           </div>
         </div>
 
-        <div data-step="stack" className="sblock sblock--left">
-          <div className="sblock__in stack">
-            {STEPS.map((s, i) => (
-              <div key={s.t} className="card step">
-                <div className="step__txt">
-                  <p className="step__no"><span>{String(i + 1).padStart(2, '0')}</span> / {String(STEPS.length).padStart(2, '0')}</p>
-                  <h2 className="h2">{s.t}</h2>
-                  <p className="step__d">{s.d}{s.more ? ` ${s.more}` : ''}</p>
-                </div>
-                <span className="step__ico" aria-hidden="true">{STEP_ICONS[i]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
         <div data-step="figures" className="sblock sblock--left sblock--end">
           <div className="sblock__in card">
             <div className="figs__head">
@@ -390,7 +329,6 @@ function Story({ open }) {
             <dl className="bignums">
               <div><dt>Building since</dt><dd><Count manual value={String(company.since)} /></dd></div>
               <div><dt>Happy customers</dt><dd><Count manual value={HAPPY_CUSTOMERS} delay={0.15} /></dd></div>
-              <div><dt>Localities</dt><dd><Count manual value={`${localities.length}+`} delay={0.3} /></dd></div>
             </dl>
             <Btn variant="light" onClick={() => open()}>Book a site visit</Btn>
           </div>
@@ -400,69 +338,16 @@ function Story({ open }) {
   );
 }
 
-// Numbered rows. On hover a blue sweep fills the row and a picture slides in beside the arrow.
-function Services() {
-  return (
-    <section className="svc" id="services">
-      <div className="svc__head">
-        <div>
-          <Eyebrow data-r>What we do</Eyebrow>
-          <h2 className="h2" data-r data-r-delay="0.05">Everything a Buyer Needs, <em>in One Place.</em></h2>
-        </div>
-        <p className="svc__count" data-r><span>Services</span><Count value={`${SERVICES.length}+`} /></p>
-      </div>
-      <ul className="svc__list">
-        {SERVICES.map((s) => (
-          <li key={s.n} data-r>
-            <Link to={s.to} className="svc__row">
-              <span className="svc__sweep" />
-              <span className="svc__n">{s.n}</span>
-              <span className="svc__t">{s.t}</span>
-              <ul className="svc__items">
-                {s.items.map((it) => <li key={it}><b>+</b>{it}</li>)}
-              </ul>
-              <span className="svc__media">
-                <span className="svc__thumb"><img src={`${imgOf(s.slug).src}`} width="400" height="225" loading="lazy" alt="" /></span>
-                <span className="svc__arrow" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 9h13M10 3.5 15.5 9 10 14.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Stats() {
-  return (
-    <section className="stats">
-      <div className="stats__mosaic">
-        <div className="tile tile--navy" data-r>
-          <Eyebrow>Open space</Eyebrow>
-          <p className="tile__fig"><Count value="60%" /></p>
-          <p className="tile__cap">Open space, as published for our current projects. Ask us for the figure for the project you are considering.</p>
-        </div>
-        <div className="tile tile--blue" data-r data-r-delay="0.1">
-          <Eyebrow>Our record</Eyebrow>
-          <p className="tile__fig"><Count value={`${completed.length}+`} /></p>
-          <p className="tile__cap">Completed projects, from apartments in J P Nagar and Indiranagar to commercial complexes in Kumara Park East and Shankarapuram.</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Matcher({ open }) {
+function Matcher() {
   const [bhk, setBhk] = useState(3);
   const [zone, setZone] = useState('any');
+  const [avail, setAvail] = useState(false);
   const list = useRef();
-  const results = projects.filter((p) => p.residential && (bhk === 'any' || p.bhk.includes(bhk)) && (zone === 'any' || p.zone === zone));
+  const results = projects.filter((p) => p.residential && (bhk === 'any' || p.bhk.includes(bhk)) && (zone === 'any' || p.zone === zone) && (!avail || p.available));
   useLayoutEffect(() => {
     if (reduced() || !list.current) return;
     gsap.fromTo(list.current.children, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'expo.out', clearProps: 'transform' });
-  }, [bhk, zone]);
+  }, [bhk, zone, avail]);
   return (
     <section id="match" className="match">
       <div className="match__ask">
@@ -486,6 +371,13 @@ function Matcher({ open }) {
             <button className="chip" aria-pressed={zone === 'any'} onClick={() => setZone('any')}>Anywhere</button>
           </div>
         </fieldset>
+        <fieldset data-r>
+          <legend>Availability</legend>
+          <div className="chips">
+            <button className="chip" aria-pressed={avail} onClick={() => setAvail(true)}>Available</button>
+            <button className="chip" aria-pressed={!avail} onClick={() => setAvail(false)}>All</button>
+          </div>
+        </fieldset>
       </div>
       <div className="match__out" aria-live="polite">
         <p className="match__count">{results.length ? `${results.length} ${results.length === 1 ? 'project fits' : 'projects fit'}` : 'No project fits yet'}</p>
@@ -500,8 +392,7 @@ function Matcher({ open }) {
             </li>
           ))}
         </ul>
-        {!results.length && <p>Nothing matches that exactly. Tell us what you are looking for and we will call you when something does.</p>}
-        <Btn variant="dark" onClick={() => open({ bhk: bhk === 'any' ? '' : bhk })}>Talk to us about {bhk === 'any' ? 'your home' : `a ${bhk} BHK`}</Btn>
+        {!results.length && <p>Nothing matches that exactly. Try another choice.</p>}
       </div>
     </section>
   );

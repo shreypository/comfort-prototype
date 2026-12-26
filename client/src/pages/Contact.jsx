@@ -105,8 +105,8 @@ export default function Contact() {
             </Tile>
           </div>
           <div data-r data-r-delay="0.12">
-            <Tile icon={<MailIcon />} label="Write to us" href={`mailto:${c.email}`}>
-              <span className="ctile__line">{c.email}</span>
+            <Tile icon={<MailIcon />} label="Write to us">
+              {[c.email, c.email2].map((m) => <a key={m} className="ctile__line ctile__mail" href={`mailto:${m}`}>{m}</a>)}
             </Tile>
           </div>
           <div data-r data-r-delay="0.18">

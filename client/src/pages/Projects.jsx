@@ -5,6 +5,7 @@ import { useEnquiry } from '../components/Enquiry.jsx';
 import { catalogue } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
 import { useReveal } from '../lib/motion.js';
+import PlanCard from '../components/PlanCard.jsx';
 
 const { projects } = catalogue;
 const ongoing = projects.filter((p) => p.status === 'ongoing');
@@ -50,34 +51,6 @@ function Showcase({ p, n }) {
   );
 }
 
-// Upcoming projects: a drawing on a blueprint, not yet a building.
-function Blueprint({ p, onRegister }) {
-  return (
-    <article className="pplan" data-r>
-      <div className="pplan__art" aria-hidden="true">
-        <svg viewBox="0 0 220 130" preserveAspectRatio="xMidYMid meet">
-          <g fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-            <path className="pplan__draw" pathLength="1" d="M40 14h140v86H40Z" />
-            <path className="pplan__draw" pathLength="1" d="M40 54h78M118 14v86M118 76h62M82 100v-24" />
-            <path className="pplan__draw" pathLength="1" d="M92 54a10 10 0 0 0-10-10" />
-            <path pathLength="1" d="M40 114h140M40 109v10M180 109v10M192 14v86M187 14h10M187 100h10" opacity="0.7" />
-          </g>
-        </svg>
-      </div>
-      <div className="pplan__txt">
-        <span className="pplan__stamp">Coming Soon</span>
-        <h3 className="pplan__name">{p.name}</h3>
-        <p className="pplan__where">{p.locality}, Bengaluru <i>&middot;</i> {p.kind}</p>
-        {p.tagline && <p className="pplan__tag">{p.tagline}</p>}
-        <div className="pplan__actions">
-          <button type="button" className="pplan__reg" onClick={() => onRegister(p.slug)}>Register Interest</button>
-          <Link className="textlink" to={`/projects/${p.slug}`}>View Details</Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 export default function Projects() {
   const root = useRef();
   const { open } = useEnquiry();
@@ -90,7 +63,6 @@ export default function Projects() {
         <div className="ptop__l">
           <h1 className="h1" data-r data-r-delay="0.05">Our <em>Projects.</em></h1>
         </div>
-        <p className="lead" data-r data-r-delay="0.1">Residences in 2, 3 and 4 BHK and commercial space across Bengaluru: {ongoing.length} rising now, {upcoming.length} being planned and {built.length} already built.</p>
       </section>
 
       <section className="psec" aria-labelledby="sec-ongoing">
@@ -109,7 +81,7 @@ export default function Projects() {
           <span className="psec__count">{String(upcoming.length).padStart(2, '0')}</span>
         </header>
         <div className="pplans">
-          {upcoming.map((p) => <Blueprint key={p.slug} p={p} onRegister={(slug) => open({ project: slug })} />)}
+          {upcoming.map((p) => <PlanCard key={p.slug} p={p} data-r onRegister={(slug) => open({ project: slug })} />)}
         </div>
       </section>
 
@@ -142,7 +114,7 @@ export default function Projects() {
       </section>
 
       <section className="pcta">
-        <img src="/img/photos/img2.jpg" alt="" width="1200" height="900" loading="lazy" />
+        <img src="/img/vimalaprabha/dusk.webp" alt="" width="1200" height="900" loading="lazy" />
         <div className="pcta__in">
           <Eyebrow data-r>Get Started</Eyebrow>
           <h2 className="h1" data-r data-r-delay="0.05">Your Next Home <em>Starts Here</em></h2>

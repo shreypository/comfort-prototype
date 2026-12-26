@@ -26,7 +26,7 @@ const ICONS = {
 const RULES = [
   [/metro|mall/i, 'train'], [/pool/i, 'pool'], [/clubhouse/i, 'club'], [/gym/i, 'gym'], [/indoor|games/i, 'games'],
   [/walking|promenade/i, 'path'], [/landscap|green/i, 'leaf'], [/duplex/i, 'stairs'], [/tower/i, 'tower'],
-  [/residence|home|bhk|apartment/i, 'home'], [/prime|location|address|road|nagar|park|bengaluru|shankarapuram|ganganagar/i, 'pin'],
+  [/residence|home|bhk|apartment/i, 'home'], [/prime|location|address|road|nagar|park|bengaluru|mysuru|mysore/i, 'pin'],
   [/luxur|exclusive|elegant|gracious|generous|signature|distinct/i, 'gem'],
 ];
 const iconOf = (text) => (RULES.find(([re]) => re.test(text)) || [0, 'spark'])[1];
@@ -51,7 +51,7 @@ function Detail({ p }) {
 
   // every picture of this project: its own set if it has one, else the single picture the site holds for it
   const pics = useMemo(() => {
-    if (p.gallery?.length) return p.gallery.map((g) => ({ src: g.src, cap: g.cap, alt: `${p.name}: ${g.cap}` }));
+    if (p.gallery?.length) return p.gallery.map((g) => ({ src: g.src, cap: g.cap, tall: g.tall, alt: `${p.name}: ${g.cap}` }));
     const m = imgOf(p.slug);
     return [{ src: m.src, alt: m.alt, cap: m.kind === 'render' ? 'An illustrative render, not the final design.' : '' }];
   }, [p]);
@@ -115,7 +115,7 @@ function Detail({ p }) {
           {pics.map((pic, k) => (
             <img
               key={pic.src}
-              className={`pstage__img ${k === idx ? 'is-on' : ''}`}
+              className={`pstage__img ${k === idx ? 'is-on' : ''} ${pic.tall ? 'pstage__img--tall' : ''}`}
               src={k < seen ? pic.src : undefined}
               alt={k === idx ? pic.alt : ''}
               aria-hidden={k !== idx}
@@ -137,6 +137,7 @@ function Detail({ p }) {
           <h1 className="pstage__h1">{p.name}</h1>
           {p.tagline && <p className="pstage__tag">{p.tagline}</p>}
           <div className="pstage__actions">
+            <Btn variant="light" href={`/brochures/${p.slug}.pdf`} download={`${p.name} - Brochure.pdf`}>Download Brochure</Btn>
             <Btn variant="light" onClick={() => open({ project: p.slug })}>Book a Site Visit</Btn>
             <a className="pstage__link" href="#enquire">Or leave your number</a>
           </div>

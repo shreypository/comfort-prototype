@@ -10,7 +10,7 @@ import Viewer from '../components/Viewer.jsx';
 function projectPictures() {
   return catalogue.projects.flatMap((p) => {
     if (p.gallery?.length) {
-      return p.gallery.map((g) => ({ src: g.src, title: p.name, meta: `${g.cap}. Illustrative render`, alt: `${p.name}: ${g.cap}` }));
+      return p.gallery.map((g) => ({ src: g.src, title: p.name, meta: `${g.cap}. ${g.photo ? 'Photograph' : 'Illustrative render'}`, alt: `${p.name}: ${g.cap}` }));
     }
     const m = imgOf(p.slug);
     return [{ src: m.src, title: p.name, meta: `${p.locality}. ${m.kind === 'render' ? 'Illustrative render' : 'Photograph'}`, alt: m.alt }];

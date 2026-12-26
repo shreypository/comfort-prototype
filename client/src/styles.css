@@ -1219,15 +1219,11 @@ a.ctile:hover .ctile__go, a.ctile:focus-visible .ctile__go { opacity: 1; transfo
 
 
 /* the floating bar: a WhatsApp button; the menu button stays on phones only, where it is the way into the other pages */
-.dock__wa { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 4px; background: var(--cobalt); color: #fff; transition: background-color 0.3s var(--ease), transform 0.5s var(--ease-out); }
-.dock__wa:hover, .dock__wa:focus-visible { background: #fff; color: var(--cobalt); transform: translateY(-2px); }
 .dock__menu { display: none; border-radius: 4px; }
 @media (max-width: 900px) { .dock__menu { display: block; } }
 @media (max-width: 420px) { .dock__mark b { display: none; } }
 
 /* the usual WhatsApp button: green with a white icon */
-.dock__wa { background: #25d366; color: #fff; }
-.dock__wa:hover, .dock__wa:focus-visible { background: #1ebe5a; color: #fff; transform: translateY(-2px); }
 
 /* Everything a buyer needs: the same rows and hover, at a sensible size */
 .svc { padding: clamp(48px, 7vh, 84px) var(--gutter) clamp(40px, 6vh, 72px); }
@@ -1266,6 +1262,8 @@ a.ctile:hover .ctile__go, a.ctile:focus-visible .ctile__go { opacity: 1; transfo
 /* the slideshow changes with a short blur, like a morph rather than a swap */
 .pstage__img { filter: blur(10px); transition: opacity 1.1s var(--ease), transform 8s linear, filter 1.1s var(--ease); }
 .pstage__img.is-on { filter: blur(0); }
+/* upright phone photographs are shown whole, not cropped to the wide stage */
+.pstage__img--tall { object-fit: contain; }
 /* point at one thing and the rest steps back (only where there is a pointer to point with) */
 @media (hover: hover) {
   .gtile, .pshow { transition: filter 0.45s var(--ease), transform 0.7s var(--ease-out), box-shadow 0.5s var(--ease); }
@@ -1452,27 +1450,24 @@ a.ctile:hover .ctile__go, a.ctile:focus-visible .ctile__go { opacity: 1; transfo
    Everything that moves is transform or opacity.
    ===================================================================== */
 .story {
-  --sun: 56% 69.5%; --ratio: 2172 / 964;
-  --img: url('/img/hero/wide-2172.5b36cea9.webp');
+  --sun: 56% 78.4%; --ratio: 2172 / 1364;
+  --img: url('/img/hero/wide-2172.702ba361.webp');
   --lq: url("data:image/webp;base64,UklGRsQAAABXRUJQVlA4WAoAAAAQAAAAGwAACwAAQUxQSBEAAAABINK2UT7rHx46jYgkmZa8DgBWUDggjAAAAJAEAJ0BKhwADAA+7WSpTamlpCIwCAEwHYlsAJ0gTEK4dd8vB1TbTp+GBihbAAD+3GTzQLO0spMlEmSEQWVEiybafAQlVzfahE+UJ6rWBgOVpq/+wPSTXo+g6vTFYlJQ1FNi5QMnqUF4FiHHlv7AgA58EuaebZFenW+mkD7tdCIpwEk2yS4HDlDKYcAA");
   --h-ink: #0f3b32; --h-accent: #e8a317; --h-ink2: #1d4a40;
   --mh: min(100svh, 47.05vw);
 }
-@media (max-width: 1200px) { .story { --img: url('/img/hero/wide-1280.71e449c6.webp'); } }
+@media (max-width: 1200px) { .story { --img: url('/img/hero/wide-1280.2f2148a9.webp'); } }
 @media (max-aspect-ratio: 99/100) {
   .story { --sun: 50% 59%; --ratio: 1199 / 1312; --mh: min(100svh, 112.7vw); --img: url('/img/hero/tall-1199.95811ff1.webp'); --lq: url("data:image/webp;base64,UklGRvAAAABXRUJQVlA4WAoAAAAQAAAAEwAAFQAAQUxQSBQAAAABIBIgWeX/G66RSjRGREZVoaa4GVZQOCC2AAAAMAUAnQEqFAAWAD7taKlQKaYjoqgNUTAdiWwAgeEEpZFhbs/1fXhCoIBsvx8B8EHWBwAA/uaQKMwuJTxBA5hzdlJe/yHp6hVTMIG2VXNxsSLCHggCsVD4bEATpzgaCNX/tjlDVQbhgeaziMe2Bxb1Td/YEEZwlByPlbUuD4LTfJSLkob29yypkNcPSODdKf88V5b7Qtk+jTpyYl6ckSrvHma3B6Ml9hIlsV5BIhFYImrVXuRBQAA="); }
 }
 @media (max-aspect-ratio: 99/100) and (max-width: 600px) { .story { --img: url('/img/hero/tall-800.aca7fd2d.webp'); } }
 
 .hero__vis { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-/* white only behind the nav (with the same faint vertical lines), then a pale sky haze that the picture dissolves into */
-.hero__sky { position: absolute; inset: 0;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(11, 12, 16, 0.05) 0 1px, transparent 1px 14px),
-    linear-gradient(180deg, rgba(243,243,240,1) 0, rgba(243,243,240,1) 64px, rgba(214,229,240,1) 112px, rgba(160,198,226,1) 170px, rgba(128,176,214,1) 100%);
-  -webkit-mask-image: none; mask-image: none; }
-.hero__sky::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 120px; background-image: repeating-linear-gradient(90deg, rgba(11, 12, 16, 0.05) 0 1px, transparent 1px 14px); }
+/* sky all the way to the top of the screen, which the picture dissolves into */
+.hero__sky { position: absolute; inset: 0; background-color: #2f7db9; }
 .hero__media { position: absolute; left: -3%; right: -3%; bottom: 0; aspect-ratio: var(--ratio); }
+/* landscape: the picture always covers the full height, trimming the sides if it has to */
+@media (min-aspect-ratio: 1/1) { .hero__media { left: 50%; right: auto; width: max(106%, calc(100svh * 2172 / 1364)); transform: translateX(-50%); } }
 @media (max-aspect-ratio: 99/100) { .hero__media { left: 0; right: 0; max-height: 100%; } }
 .hero__lqwrap { position: absolute; inset: 0; overflow: hidden; }
 .hero__lq { position: absolute; inset: -6%; background: var(--lq) center / 100% 100% no-repeat; filter: blur(14px); }
@@ -1505,13 +1500,6 @@ a.ctile:hover .ctile__go, a.ctile:focus-visible .ctile__go { opacity: 1; transfo
 .logo3d { transition: opacity 0.6s var(--ease); }
 body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
 
-/* white only behind the nav: a thin frosted strip that melts into the picture */
-.hero__navveil { position: absolute; left: 0; right: 0; top: 0; height: 150px; pointer-events: none;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(11, 12, 16, 0.05) 0 1px, transparent 1px 14px),
-    linear-gradient(180deg, rgba(243,243,240,1) 0, rgba(243,243,240,1) 58px, rgba(243,243,240,0.86) 78px, rgba(243,243,240,0.6) 96px, rgba(243,243,240,0.34) 114px, rgba(243,243,240,0.12) 134px, rgba(243,243,240,0) 150px);
-  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58px, rgba(0,0,0,0.7) 96px, rgba(0,0,0,0.3) 126px, transparent 150px); mask-image: linear-gradient(180deg, #000 0, #000 58px, rgba(0,0,0,0.7) 96px, rgba(0,0,0,0.3) 126px, transparent 150px); }
-
 /* the logo box is shorter now that the arc no longer hangs below the lettering; keep the bar the height it always was so the nav does not move */
 .topbar { min-height: 108px; }
 
@@ -1536,7 +1524,7 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
   .sblock--end .sblock__in.card { background: none; border: 0; box-shadow: none; padding: 0; gap: 12px; width: 100%; max-height: none; overflow: visible; }
   .sblock--end .figs__head { display: grid; gap: 8px; position: absolute; top: calc(var(--mt) + 2px); left: var(--gutter); right: var(--gutter); pointer-events: none; }
   .sblock--end .figs__head .h2 { font-size: clamp(1.5rem, 7vw, 1.9rem); }
-  .sblock--end .bignums { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(11, 12, 16, 0.07); }
+  .sblock--end .bignums { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(11, 12, 16, 0.07); }
   .story.is-night .sblock--end .bignums { background: rgba(9, 13, 28, 0.9); border-color: rgba(255, 255, 255, 0.1); }
   .sblock--end .bignums > div { flex-direction: column-reverse; align-items: center; justify-content: flex-end; gap: 8px; padding: 2px 6px; text-align: center; box-shadow: none; }
   .sblock--end .bignums > div + div { box-shadow: inset 1px 0 0 var(--line); }
@@ -1560,14 +1548,12 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
 .story__bgl--night { opacity: 0; }
 .story.bg-ready .story__bgl--day { background-image: var(--bgd); }
 .story.bg-ready .story__bgl--night { background-image: var(--bgn); }
-.hero__navveil--night { opacity: 0; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 14px), linear-gradient(180deg, rgba(9,13,28,1) 0, rgba(9,13,28,1) 58px, rgba(9,13,28,0.86) 78px, rgba(9,13,28,0.6) 96px, rgba(9,13,28,0.34) 114px, rgba(9,13,28,0.12) 134px, rgba(9,13,28,0) 150px); }
 @media (max-width: 900px) {
   .story { --bgd: url('/img/bg/day-m.3a4c7417.webp'); --bgn: url('/img/bg/night-m.7b8a9689.webp'); }
   .story__bgl { inset: auto 0 0 0; top: calc(var(--mt) + var(--stageH) - 12px - 161.5vw); background-size: 118% auto; background-position: 50% 0; background-color: #383d30; }
   .story__bgl--night { background-color: #171f1a; }
   .story__bgl::after { content: ''; position: absolute; left: 0; right: 0; top: calc(209.7vw - 120px); bottom: 0; background: linear-gradient(180deg, rgba(56, 61, 48, 0), #383d30 120px); }
   .story__bgl--night::after { background: linear-gradient(180deg, rgba(23, 31, 26, 0), #171f1a 120px); }
-  .hero__navveil--night { display: none; }
 }
 
 
@@ -1576,11 +1562,9 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
    the big logo, the line and the sentence in the sky, and the picture below.
    ===================================================================== */
 @media (max-width: 900px) {
-  .hero__navveil { display: none; }
   .hero__sky { background-image:
       linear-gradient(180deg, #a9d6f6 0, #94caf2 calc(100% - var(--mh) + 40px - 150px), #4ea3e0 calc(100% - var(--mh) + 40px - 40px), #2188cf calc(100% - var(--mh) + 40px + 30px), #1b80c8 100%);
     -webkit-mask-image: none; mask-image: none; }
-  .hero__sky::before { display: none; }
   body.hero-on .topbar .logo3d { opacity: 1; pointer-events: auto; }
   .hero__logo { width: min(15rem, 62vw); filter: drop-shadow(0 8px 14px rgba(37, 106, 89, 0.18)); }
   .hero__tag { font-size: clamp(1.3rem, 6.4vw, 1.65rem); }
@@ -1634,4 +1618,49 @@ body.hero-on .topbar .logo3d { opacity: 0; pointer-events: none; }
   .sblock--hero .scrollcue::before { display: none; }
   .sblock--hero .scrollcue i { display: block; order: -1; position: relative; width: 1px; height: 34px; margin-bottom: 14px; background: #fff; }
   .sblock--hero .scrollcue i::after { content: ''; position: absolute; left: -5px; bottom: -13px; width: 10px; height: 10px; border-right: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: rotate(45deg); }
+}
+
+
+/* =====================================================================
+   Change list, 26 Dec: ribbons, upcoming cards on the slider, footer logo, floating WhatsApp
+   ===================================================================== */
+.rcard__ribbon { position: absolute; z-index: 2; top: 54px; right: -92px; width: 340px; padding: 11px 0; transform: rotate(38deg); text-align: center; white-space: nowrap; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #2a1a02; background: linear-gradient(100deg, #e9a814 0%, #ffe39a 45%, #f4b41a 100%); box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(255, 255, 255, 0.28); }
+.rcard--plan { color: var(--ink); width: clamp(320px, 46vw, 760px); }
+.rcard--plan .rcard__in { background: none; }
+.rcard--plan .rcard__txt { inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 0; }
+.rcard--plan .pplan { height: 100%; min-height: 0; overflow: hidden; box-sizing: border-box; align-content: stretch; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; border-radius: 24px; background-color: var(--paper); padding: clamp(20px, 2.6vw, 40px); }
+.rcard--plan .pplan:hover { transform: none; }
+.rcard--plan .pplan__art { height: 100%; min-height: 0; max-height: 300px; align-self: center; overflow: hidden; }
+.rcard--plan .pplan__name { font-size: clamp(1.5rem, 1rem + 1.5vw, 2.5rem); }
+.rcard--plan .btn, .rcard--plan .pplan__reg { pointer-events: auto; }
+.pplan.pplan--city { border: 1px solid rgba(242, 193, 78, 0.55); background: radial-gradient(120% 90% at 85% 0%, #1d3a8f 0%, #0a1b4d 46%, #070c22 100%); color: #fff; }
+.pplan.pplan--city:hover { border-color: #f2c14e; }
+.pplan--city .pplan__art { color: #f2c14e; height: clamp(150px, 22svh, 210px); }
+.rcard--plan .pplan--city .pplan__art { height: 100%; }
+.pplan--city .pplan__stamp { border-color: #f2c14e; color: #f2c14e; }
+.pplan--city .pplan__name { font-size: clamp(1.9rem, 1.2rem + 2.2vw, 3.2rem); color: #fff; }
+.pplan--city .pplan__where { color: rgba(255, 255, 255, 0.72); }
+.pplan--city .pplan__tag { color: #f7dd9a; }
+.pplan--city .pplan__reg { background: #f2c14e; color: #16110a; }
+.pplan--city .pplan__reg:hover { background: #fff; }
+.pplan--city .textlink { color: #fff; }
+.pplan__road { animation: road 1.6s linear infinite; }
+@keyframes road { to { stroke-dashoffset: -26; } }
+@media (prefers-reduced-motion: reduce) { .pplan__road { animation: none; } }
+@media (max-width: 900px) { .rcard--plan { width: min(84vw, 520px); height: auto; min-height: min(66svh, 540px); } .rcard--plan .rcard__txt { position: static; height: 100%; } .rcard--plan .pplan__art { height: 140px; } }
+
+.ctile__mail:hover { color: var(--cobalt); text-decoration: underline; }
+
+.footer__giant { width: min(100%, 1100px); margin: clamp(36px, 7vh, 80px) auto 0; opacity: 0.34; line-height: 0; }
+.footer__giant svg { display: block; width: 100%; height: auto; }
+
+.wafab { position: fixed; z-index: 44; right: clamp(14px, 2vw, 28px); bottom: calc(clamp(14px, 2vw, 24px) + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: #25d366; color: #fff; box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.5); transition: transform 0.4s var(--ease-out), background-color 0.3s var(--ease); }
+.wafab:hover, .wafab:focus-visible { background: #1ebe5a; transform: translateY(-3px); }
+body.no-scroll .wafab, body.modal-open .wafab { display: none; }
+/* room for it beside the picture controls on a project page, and beside the dock on a phone */
+@media (min-width: 901px) { .pstage__ctl { right: calc(var(--gutter) + 28px); } }
+@media (max-width: 900px) {
+  .wafab { width: 52px; height: 52px; }
+  .dock.is-in ~ .wafab { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .sblock--end .sblock__in .btn { width: calc(100% - 64px); justify-self: start; }
 }

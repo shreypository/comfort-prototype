@@ -37,7 +37,8 @@
         "figure": "RERA",
         "text": "compliant"
       }
-    ]
+    ],
+    "email2": "info@comfortbuilders.in"
   },
   "zones": [
     {
@@ -139,9 +140,59 @@
         {
           "src": "/img/heights/08-entrance.webp",
           "cap": "The entrance and the road frontage"
+        },
+        {
+          "src": "/img/heights/penthouse-living-from-stair.webp",
+          "cap": "Penthouse: the double-height living space",
+          "photo": true,
+          "tall": true
+        },
+        {
+          "src": "/img/heights/penthouse-living-hall.webp",
+          "cap": "Penthouse: the living and dining hall",
+          "photo": true,
+          "tall": true
+        },
+        {
+          "src": "/img/heights/penthouse-stair-and-balconies.webp",
+          "cap": "Penthouse: the internal stair and balcony doors",
+          "photo": true,
+          "tall": true
+        },
+        {
+          "src": "/img/heights/penthouse-upper-room.webp",
+          "cap": "Penthouse: an upper-floor room opening to the terrace",
+          "photo": true
+        },
+        {
+          "src": "/img/heights/penthouse-terrace.webp",
+          "cap": "Penthouse: the private terrace",
+          "photo": true,
+          "tall": true
+        },
+        {
+          "src": "/img/heights/penthouse-staircase.webp",
+          "cap": "Penthouse: the staircase to the upper floor",
+          "photo": true,
+          "tall": true
+        },
+        {
+          "src": "/img/heights/penthouse-bedroom-view.webp",
+          "cap": "Penthouse: a room with a wide city view",
+          "photo": true,
+          "tall": true
+        },
+        {
+          "src": "/img/heights/penthouse-entrance.webp",
+          "cap": "Penthouse: the front door",
+          "photo": true,
+          "tall": true
         }
       ],
-      "coverIndex": 5
+      "coverIndex": 5,
+      "available": true,
+      "approvals": "OC/CC Obtained",
+      "ribbon": "A Select Few Remain"
     },
     {
       "slug": "comfort-vimalaprabha",
@@ -190,15 +241,33 @@
         "Clubhouse",
         "Gym",
         "Modern amenities throughout"
-      ]
+      ],
+      "available": true,
+      "approvals": "OC/CC Obtained",
+      "ribbon": "Ready to Welcome You",
+      "gallery": [
+        {
+          "src": "/img/vimalaprabha/day.webp",
+          "cap": "The building from the street, by day"
+        },
+        {
+          "src": "/img/vimalaprabha/dusk.webp",
+          "cap": "Lit up at dusk"
+        },
+        {
+          "src": "/img/vimalaprabha/night.webp",
+          "cap": "Lit up at night"
+        }
+      ],
+      "coverIndex": 0
     },
     {
-      "slug": "residential-jp-nagar-9th-phase",
-      "name": "Residential Apartments, JP Nagar 9th Phase",
+      "slug": "residential-jp-nagar-8th-phase",
+      "name": "Residential Apartments, JP Nagar 8th Phase",
       "status": "upcoming",
       "kind": "Residential apartments",
       "residential": true,
-      "locality": "JP Nagar 9th Phase",
+      "locality": "JP Nagar 8th Phase",
       "zone": "south",
       "bhk": [],
       "units": "Unit mix to be announced",
@@ -208,14 +277,42 @@
         "blocks": 1
       },
       "geo": [
-        12.8903,
-        77.5612
+        12.879,
+        77.583
       ],
       "tagline": "A new Comfort address, taking shape.",
-      "blurb": "A new Comfort residential address is being planned in J P Nagar 9th Phase. Leave your number and be the first to know when the details are ready.",
+      "blurb": "A new Comfort residential address is being planned in J P Nagar 8th Phase. Leave your number and be the first to know when the details are ready.",
       "highlights": [
-        "A new residential address in J P Nagar 9th Phase",
+        "A new residential address in J P Nagar 8th Phase",
         "Planned by Comfort Builders & Developers",
+        "Be the first to know: register your interest"
+      ]
+    },
+    {
+      "slug": "residential-mysore-ring-road",
+      "name": "Residential Apartments, Mysore Ring Road",
+      "status": "upcoming",
+      "kind": "Residential apartments",
+      "residential": true,
+      "locality": "Mysore Ring Road",
+      "city": "Mysuru",
+      "zone": "mysuru",
+      "bhk": [],
+      "units": "Unit mix to be announced",
+      "tower": {
+        "palette": "ochre",
+        "floors": 10,
+        "blocks": 1
+      },
+      "geo": [
+        12.3052,
+        76.6394
+      ],
+      "tagline": "Thirty-six years of Bengaluru, now packing for the palace city.",
+      "blurb": "Comfort Builders is heading to Mysuru, with a new residential address planned on the Mysore Ring Road. Leave your number and be the first to know when the details are ready.",
+      "highlights": [
+        "Our first address in Mysuru",
+        "Planned on the Mysore Ring Road",
         "Be the first to know: register your interest"
       ]
     },
@@ -311,36 +408,6 @@
       ]
     },
     {
-      "slug": "comfort-enclave",
-      "name": "Comfort Enclave",
-      "status": "completed",
-      "kind": "Residential apartments",
-      "residential": true,
-      "locality": "Ganganagar",
-      "zone": "north",
-      "bhk": [
-        2,
-        3
-      ],
-      "units": "2 and 3 BHK apartments",
-      "tower": {
-        "palette": "ochre",
-        "floors": 8,
-        "blocks": 1
-      },
-      "geo": [
-        13.0225,
-        77.597
-      ],
-      "tagline": "A refined enclave in Ganganagar.",
-      "blurb": "Comfort Enclave offers thoughtfully planned 2 and 3 BHK residences in Ganganagar, North Bengaluru. A completed Comfort Builders project.",
-      "highlights": [
-        "Ganganagar, Bengaluru",
-        "2 and 3 BHK apartments",
-        "A completed Comfort Builders project"
-      ]
-    },
-    {
       "slug": "comfort-manor",
       "name": "Comfort Manor",
       "status": "completed",
@@ -393,33 +460,6 @@
       "blurb": "Kaushal Emerald is a commercial complex on Kumara Park East, set in one of central Bengaluru's established business neighbourhoods. A completed Comfort Builders project.",
       "highlights": [
         "Kumara Park East, Bengaluru",
-        "A commercial complex",
-        "A completed Comfort Builders project"
-      ]
-    },
-    {
-      "slug": "comfort-complex",
-      "name": "Comfort Complex",
-      "status": "completed",
-      "kind": "Commercial complex",
-      "residential": false,
-      "locality": "Shankarapuram",
-      "zone": "central",
-      "bhk": [],
-      "units": "Commercial spaces",
-      "tower": {
-        "palette": "slate",
-        "floors": 7,
-        "blocks": 1
-      },
-      "geo": [
-        12.9528,
-        77.572
-      ],
-      "tagline": "A commercial address in Shankarapuram.",
-      "blurb": "Comfort Complex is a commercial complex in Shankarapuram, Bengaluru. A completed Comfort Builders project.",
-      "highlights": [
-        "Shankarapuram, Bengaluru",
         "A commercial complex",
         "A completed Comfort Builders project"
       ]

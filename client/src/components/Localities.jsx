@@ -4,15 +4,16 @@ import { Eyebrow, Count } from './Ui.jsx';
 import { catalogue, STATUS_LABEL } from '../lib/data.js';
 import { imgOf } from '../lib/media.js';
 
-const pad = (n) => String(n).padStart(3, '0');
+// Bengaluru only: the Mysuru project is announced on its own card.
+const built = catalogue.projects.filter((p) => !p.city);
 
 // Where the firm has built, as an index of localities. Point at one and its picture is drawn in from below,
 // with the projects that stand there listed beneath it.
 export default function Localities() {
   const groups = useMemo(() => {
     const m = new Map();
-    catalogue.projects.forEach((p) => {
-      const key = p.locality.replace(' 9th Phase', '');
+    built.forEach((p) => {
+      const key = p.locality.replace(' 8th Phase', '');
       if (!m.has(key)) m.set(key, []);
       m.get(key).push(p);
     });
@@ -24,8 +25,8 @@ export default function Localities() {
     <section id="map" className="loc">
       <div className="loc__head">
         <Eyebrow data-r>Across the city</Eyebrow>
-        <h2 className="h2" data-r data-r-delay="0.05">Where We <em>Have Built.</em></h2>
-        <p data-r data-r-delay="0.1"><Count value={String(groups.length)} /> localities, <Count value={String(catalogue.projects.length)} /> projects. Point at a place to see what stands there.</p>
+        <h2 className="h2" data-r data-r-delay="0.05">Our Addresses <em>Across Bengaluru.</em></h2>
+        <p data-r data-r-delay="0.1"><Count value={String(groups.length)} /> localities, <Count value={String(built.length)} /> projects. Point at a place to see what stands there.</p>
       </div>
       <div className="loc__body">
         <ul className="loc__list" onMouseLeave={() => {}}>

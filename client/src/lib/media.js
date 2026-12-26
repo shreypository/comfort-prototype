@@ -1,33 +1,32 @@
 import { bySlug } from './data.js';
 
-// Photographs supplied by the client sit on the projects they most plausibly belong to.
-// The mapping is a placeholder: swap a file name here when the right photograph is confirmed.
-const PHOTO = {
-  'comfort-heights': 'c25',
-  'comfort-vimalaprabha': 'img2',
-  'residential-jp-nagar-9th-phase': 'pro',
-  'comfort-arizona': 'img8',
-  'comfort-vishwasta': 'img1',
-  'comfort-greens': 'img6',
-  'comfort-enclave': 'pro2',
-  'kaushal-emerald': 'pro3',
+// The client's own picture of each project. A project without one falls back to the tower render.
+const PIC = {
+  'comfort-heights': { src: '/img/heights/06-corner-view.webp', kind: 'render' },
+  'comfort-vimalaprabha': { src: '/img/vimalaprabha/day.webp', kind: 'render' },
+  'comfort-arizona': { src: '/img/projects/arizona.webp', kind: 'render' },
+  'comfort-vishwasta': { src: '/img/projects/vishwasta.webp', kind: 'render' },
+  'comfort-greens': { src: '/img/projects/greens.webp', kind: 'render' },
+  'comfort-manor': { src: '/img/projects/manor.webp', kind: 'render' },
+  'kaushal-emerald': { src: '/img/photos/pro3.jpg', kind: 'photo' },
 };
 
 export function imgOf(slug) {
   const p = bySlug(slug);
   const name = p ? p.name : slug;
-  if (PHOTO[slug]) return { src: `/img/photos/${PHOTO[slug]}.jpg`, alt: `${name}${p ? ', ' + p.locality : ''}`, kind: 'photo' };
+  if (p?.city === 'Mysuru') return { src: '/img/renders/mysuru.svg', alt: 'A route from Bengaluru to the palace city of Mysuru', kind: 'render' };
+  if (PIC[slug]) return { ...PIC[slug], alt: `${PIC[slug].kind === 'render' ? 'Illustrative render of ' : ''}${name}${p ? ', ' + p.locality : ''}` };
   return { src: `/img/renders/${slug}.jpg`, alt: `Illustrative 3D render of ${name}${p ? ', ' + p.locality : ''}`, kind: 'render' };
 }
 
-// Photographs for the About page carousel, in running order.
+// Pictures for the About page carousel, in running order.
 export const CAROUSEL = [
-  { src: '/img/photos/c25.jpg', alt: 'A Comfort apartment tower under construction against a blue sky' },
-  { src: '/img/photos/img2.jpg', alt: 'A white and ochre apartment tower beside its entrance gate' },
-  { src: '/img/photos/pro.jpg', alt: 'Architect rendering of an apartment block with blue accents and a garden court' },
-  { src: '/img/photos/img6.jpg', alt: 'Apartment tower with ochre bands and a steel entrance arch' },
+  { src: '/img/heights/01-front-elevation.webp', alt: 'Illustrative render of the two towers of Comfort Heights' },
+  { src: '/img/vimalaprabha/day.webp', alt: 'Illustrative render of Comfort Vimalaprabha' },
+  { src: '/img/projects/arizona.webp', alt: 'Illustrative render of Comfort Arizona' },
+  { src: '/img/projects/greens.webp', alt: 'Illustrative render of Comfort Greens' },
   { src: '/img/photos/pro3.jpg', alt: 'Kaushal Emerald, a glass-fronted commercial complex' },
-  { src: '/img/photos/img1.jpg', alt: 'Balconied white tower with ochre columns and a gatehouse' },
-  { src: '/img/photos/pro2.jpg', alt: 'Architect rendering of a stone-clad apartment building on a street corner' },
-  { src: '/img/photos/img8.jpg', alt: 'Two apartment towers with ochre facades facing a courtyard' },
+  { src: '/img/projects/vishwasta.webp', alt: 'Illustrative render of Comfort Vishwasta' },
+  { src: '/img/projects/manor.webp', alt: 'Illustrative render of Comfort Manor' },
+  { src: '/img/heights/04-courtyard-pool.webp', alt: 'Illustrative render of the Comfort Heights courtyard and pool' },
 ];

@@ -72,6 +72,9 @@ Submissions are appended to `server/data/*.ndjson` (CVs to `server/uploads/`, ne
 - Map pins use neighbourhood-level coordinates, not site coordinates.
 - The 3D tower is an illustrative model, not an architect's render. Project photographs, floor plans, amenities and specifications are not on the old site, so the pages say "ask for details" and the Gallery has a labelled slot.
 - Sample copy was written from the old site's About and Career pages. Read it through once.
+- **OC/CC on Comfort Heights**: the card says "OC/CC Obtained" although its renders show the building under construction. Confirm, or remove `approvals` from that project in `shared/projects.json`.
+- **Brochures**: the PDFs in `client/public/brochures` are placeholders. Replace each with the real file under the same name.
+- **Mysore Ring Road**: shown as residential apartments; confirm the property type.
 
 ## Pictures and licences
 
@@ -102,7 +105,7 @@ The free plan sleeps after about 15 minutes idle (the first visit then takes ~30
 
 - **Logo**: traced from the client's own artwork into vector shapes (`client/src/lib/logoShapes.json`: 27 gold rays and the teal lettering). `components/Logo3D.jsx` extrudes them in Three.js: click it to watch the circle of rays complete, turn once and return. Reduced-motion users get the still logo.
 - **Fonts**: Marcellus (headings) and Source Sans 3 (text), the closest open fonts to the logo's lettering. If the client has the exact logo typeface licensed, swap `--font-display` / `--font-text` in `styles.css`.
-- **Photographs**: the client's images are in `client/public/img/photos` and assigned to projects in `client/src/lib/media.js`. The assignment is a placeholder; confirm which photo belongs to which project and change the file names there.
+- **Pictures**: each project's picture is set in `client/src/lib/media.js`; Comfort Heights and Comfort Vimalaprabha also have a `gallery` in `shared/projects.json`. Kaushal Emerald still uses the old photograph, and JP Nagar 8th Phase has no picture of its own (it shows the plain tower render).
 
 ## Put it live on Vercel (alternative to Render)
 
