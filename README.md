@@ -73,7 +73,7 @@ Submissions are appended to `server/data/*.ndjson` (CVs to `server/uploads/`, ne
 - The 3D tower is an illustrative model, not an architect's render. Project photographs, floor plans, amenities and specifications are not on the old site, so the pages say "ask for details" and the Gallery has a labelled slot.
 - Sample copy was written from the old site's About and Career pages. Read it through once.
 - **OC/CC on Comfort Heights**: the card says "OC/CC Obtained" although its renders show the building under construction. Confirm, or remove `approvals` from that project in `shared/projects.json`.
-- **Brochures**: the PDFs in `client/public/brochures` are placeholders. Replace each with the real file under the same name.
+- **Brochures**: only Comfort Heights and Comfort Vimalaprabha have one (`brochure` in `shared/projects.json`). The Vimalaprabha brochure says 3 and 4 BHK while the site says 3.5 and 4.5 BHK; confirm which is right.
 - **Mysore Ring Road**: shown as residential apartments; confirm the property type.
 
 ## Pictures and licences

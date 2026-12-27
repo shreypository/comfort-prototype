@@ -192,7 +192,8 @@
       "coverIndex": 5,
       "available": true,
       "approvals": "OC/CC Obtained",
-      "ribbon": "A Select Few Remain"
+      "ribbon": "A Select Few Remain",
+      "brochure": "/brochures/comfort-heights.pdf"
     },
     {
       "slug": "comfort-vimalaprabha",
@@ -259,7 +260,8 @@
           "cap": "Lit up at night"
         }
       ],
-      "coverIndex": 0
+      "coverIndex": 0,
+      "brochure": "/brochures/comfort-vimalaprabha.pdf"
     },
     {
       "slug": "residential-jp-nagar-8th-phase",

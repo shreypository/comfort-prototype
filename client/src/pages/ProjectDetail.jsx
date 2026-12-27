@@ -137,7 +137,7 @@ function Detail({ p }) {
           <h1 className="pstage__h1">{p.name}</h1>
           {p.tagline && <p className="pstage__tag">{p.tagline}</p>}
           <div className="pstage__actions">
-            <Btn variant="light" href={`/brochures/${p.slug}.pdf`} download={`${p.name} - Brochure.pdf`}>Download Brochure</Btn>
+            {p.brochure && <Btn variant="light" href={p.brochure} download={`${p.name} - Brochure.pdf`}>Download Brochure</Btn>}
             <Btn variant="light" onClick={() => open({ project: p.slug })}>Book a Site Visit</Btn>
             <a className="pstage__link" href="#enquire">Or leave your number</a>
           </div>
