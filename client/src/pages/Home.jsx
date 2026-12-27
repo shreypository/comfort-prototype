@@ -305,7 +305,7 @@ function Story({ open }) {
             <p className="hero__tag">
               <Word>We</Word> <Word>Start</Word> <Word>Where</Word> <Word>There&rsquo;s</Word> <Word>Only</Word> <Word em>Ground.</Word>
             </p>
-            <p className="lead hero__lead">Developing residential and commercial property since 1990. Bengaluru first, Mysuru next.</p>
+            <p className="lead hero__lead">Developing Spaces. Defining Quality Living</p>
           </div>
           <p className="scrollcue" aria-hidden="true"><span>Scroll once to start building</span><i /></p>
         </div>
